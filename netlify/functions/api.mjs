@@ -112,7 +112,7 @@ function publicData(db) {
   };
 }
 function findCode(db, v) {
-  v = clean(v, 12).toUpperCase();
+  v = clean(v, 24).toUpperCase();
   return v ? db.codes.find(c => c.on && c.code === v) || null : null;
 }
 function publicRes(r, db) {
@@ -181,7 +181,7 @@ function sanitize(section, value, db) {
       return ev;
     }
     case 'blocked': return [...new Set(arr.filter(isIso))].sort();
-    case 'codes': return arr.slice(0, 200).map(c => ({ code: clean(c.code, 6).toUpperCase(), pct: num(c.pct, 1, 100), on: !!c.on })).filter(c => validCode(c.code))
+    case 'codes': return arr.slice(0, 200).map(c => ({ code: clean(c.code, 20).toUpperCase(), pct: num(c.pct, 1, 100), on: !!c.on })).filter(c => validCode(c.code))
       .filter((c, i, L) => L.findIndex(x => x.code === c.code) === i);
     case 'photos': {
       const known = new Map(db.photos.map(p => [p.id, p]));

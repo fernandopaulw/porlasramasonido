@@ -260,7 +260,7 @@ pre.msg{margin:.8rem 0 0;padding:1rem;max-height:220px;overflow:auto;background:
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .codes{display:grid;gap:.4rem;margin-top:.6rem}
-.crow{display:grid;grid-template-columns:120px 110px minmax(0,1fr) auto auto;gap:.6rem;align-items:center;padding:.5rem .7rem;border:1px solid var(--line);background:var(--field)}
+.crow{display:grid;grid-template-columns:minmax(120px,max-content) 110px minmax(0,1fr) auto auto;gap:.6rem;align-items:center;padding:.5rem .7rem;border:1px solid var(--line);background:var(--field)}
 .crow b{font:700 1rem var(--f-mono);letter-spacing:.12em}
 .crow input[type=number]{min-height:38px;padding:.4rem .5rem;width:76px;flex:none}
 textarea.csv{width:100%;min-height:260px;padding:.8rem;background:var(--field);border:1px solid var(--line);color:var(--ink);font:400 .78rem/1.5 var(--f-mono)}

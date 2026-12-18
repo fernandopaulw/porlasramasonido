@@ -89,7 +89,7 @@ function openBook(evId) {
    <div class="lbl">Butacas</div><div class="chips" id="bkChips"></div>
    <div class="fld"><label for="bName">Nombre y apellido</label><input type="text" id="bName" autocomplete="name" maxlength="80"></div>
    <div class="fld"><label for="bPhone">Tu WhatsApp</label><input type="tel" id="bPhone" autocomplete="tel" placeholder="+54 …" maxlength="30"></div>
-   <div class="fld"><label for="bCode">Código de descuento (opcional)</label><div class="codebox"><input type="text" id="bCode" maxlength="6" autocomplete="off"><button class="btn ghost sm" type="button" data-code="b">Aplicar</button></div><p class="codemsg" id="bCodeMsg" aria-live="polite"></p></div>
+   <div class="fld"><label for="bCode">Código de descuento (opcional)</label><div class="codebox"><input type="text" id="bCode" maxlength="20" autocomplete="off" placeholder="Tu código"><button class="btn ghost sm" type="button" data-code="b">Aplicar</button></div><p class="codemsg" id="bCodeMsg" aria-live="polite"></p></div>
    <div class="tot"><span id="bLbl">Total</span><b id="bTot">$0</b></div>
    <p class="err" id="bErr" role="alert"></p>
    <button class="btn" id="bGo" type="button">Reservar</button>

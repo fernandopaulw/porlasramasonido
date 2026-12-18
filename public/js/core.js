@@ -52,7 +52,8 @@ export const money = n => MONEY.format(Math.round(Number(n) || 0));
 export const monthTitle = (y, m) => cap(new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, 15))));
 
 /* ---------- precios ---------- */
-export const validCode = v => /^[A-Z0-9]{6}$/.test(v) && (v.match(/[0-9]/g) || []).length >= 2;
+export const CODE_MAX = 20;
+export const validCode = v => /^[A-Z0-9]{6,20}$/.test(v) && (v.match(/[0-9]/g) || []).length >= 2;
 export const withCode = (sub, c) => (c ? Math.round(sub * (100 - c.pct) / 100) : sub);
 export const depositOf = total => Math.round(total * R.DEPOSIT);
 

@@ -198,8 +198,8 @@ function renderTab() {
      <div class="fld"><label for="sIg">Instagram</label><input type="text" id="sIg" data-set="instagram" value="${esc(s.instagram)}"></div>
      </div></div>
      <div class="lbl" style="margin:.6rem 0 .3rem">Códigos de descuento</div>
-     <p class="note" style="margin:0">6 caracteres (letras o números) con al menos 2 números. Valen para funciones y sesiones.</p>
-     <div class="codebox" style="margin-top:.7rem;flex-wrap:wrap"><input type="text" id="ncCode" maxlength="6" placeholder="Código" style="max-width:160px;text-transform:uppercase;font-family:var(--f-mono)"><input type="number" id="ncPct" min="1" max="100" value="10" style="max-width:110px" aria-label="Porcentaje"><span class="hint" style="align-self:center">%</span><button class="btn ghost sm" data-act="genCode" type="button">Generar</button><button class="btn sm" data-act="addCode" type="button">Crear código</button></div>
+     <p class="note" style="margin:0">Mínimo 6 caracteres (letras o números, hasta 20) con al menos 2 números. Valen para funciones y sesiones.</p>
+     <div class="codebox" style="margin-top:.7rem;flex-wrap:wrap"><input type="text" id="ncCode" maxlength="20" placeholder="Código" style="max-width:240px;text-transform:uppercase;font-family:var(--f-mono)"><input type="number" id="ncPct" min="1" max="100" value="10" style="max-width:110px" aria-label="Porcentaje"><span class="hint" style="align-self:center">%</span><button class="btn ghost sm" data-act="genCode" type="button">Generar</button><button class="btn sm" data-act="addCode" type="button">Crear código</button></div>
      <div class="codes">${D.codes.length ? D.codes.map(c => { const uses = D.res.filter(r => r.disc && r.disc.code === c.code && r.status === 'confirmada').length; return `<div class="crow"><b>${esc(c.code)}</b><label class="chk" style="gap:.3rem"><input type="number" data-cpct="${esc(c.code)}" min="1" max="100" value="${c.pct}" aria-label="Porcentaje de ${esc(c.code)}">%</label><span class="hint">${uses} ${uses === 1 ? 'uso confirmado' : 'usos confirmados'}</span><label class="chk"><input type="checkbox" data-con="${esc(c.code)}"${c.on ? ' checked' : ''}> Activo</label><button class="btn ghost sm" data-cdel="${esc(c.code)}" type="button">Quitar</button></div>`; }).join('') : '<p class="hint">Todavía no hay códigos.</p>'}</div>
      <div class="lbl" style="margin:1.6rem 0 .6rem">Reglas fijas</div>
      <ul class="fixed-rules"><li><b>Funciones:</b> pago del 100% por transferencia · 9 butacas · se ven las próximas 4.</li><li><b>Sesión personalizada:</b> precio por sala completa · 2 días de anticipación · inicio de 14:00 a 22:30 · seña del 50% y saldo hasta 24 h antes · las reprogramaciones se piden por mensaje directo.</li><li><b>Confirmación:</b> manual, cuando llega el comprobante por WhatsApp. Sin comprobante, el lugar se libera a los 30 minutos.</li><li><b>Contraseña del panel:</b> se cambia en Netlify (variable ADMIN_PASSWORD).</li></ul>`;
@@ -249,7 +249,7 @@ document.addEventListener('click', e => {
     }
     if (a === 'addCode') {
       const v = $('#ncCode').value.trim().toUpperCase(), pc = Math.round(Number($('#ncPct').value));
-      if (!validCode(v)) { toast('El código lleva 6 caracteres, letras o números, con al menos 2 números.'); return; }
+      if (!validCode(v)) { toast('El código lleva entre 6 y 20 caracteres, solo letras o números, con al menos 2 números.'); return; }
       if (D.codes.some(x => x.code === v)) { toast('Ese código ya existe.'); return; }
       if (!(pc >= 1 && pc <= 100)) { toast('El porcentaje va de 1 a 100.'); return; }
       save('codes', [...copyOf('codes'), { code: v, pct: pc, on: true }], 'Código ' + v + ' creado');
