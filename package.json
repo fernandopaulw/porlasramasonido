@@ -1,0 +1,13 @@
+{
+  "name": "porlasramasonido",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio de PORLASRAMAS SONIDO con reservas de Música Inmersiva (Netlify).",
+  "type": "module",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.14"
+  }
+}

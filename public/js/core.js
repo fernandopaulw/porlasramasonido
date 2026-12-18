@@ -1,0 +1,113 @@
+/* Reglas de Música Inmersiva. Este archivo lo usan la página pública, el panel
+   y el servidor (netlify/functions/api.mjs), así todos calculan igual. */
+
+export const TZ = 'America/Argentina/Buenos_Aires';
+const OFF = '-03:00'; // Argentina no tiene horario de verano
+
+export const R = {
+  MIN_DAYS: 2,          // anticipación mínima de la sesión personalizada
+  FIRST: 14 * 60,       // primera hora de inicio: 14:00
+  LAST: 22 * 60 + 30,   // última hora de inicio: 22:30
+  STEP: 30,             // los horarios van cada 30 minutos
+  VISIBLE: 4,           // funciones programadas visibles
+  LIMIT_H: 24,          // el saldo se paga hasta 24 h antes
+  DEPOSIT: 0.5,         // seña del 50%
+  SEATS: 9,
+  HOLD_MIN: 30          // minutos para mandar el comprobante
+};
+export const SEAT_IDS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
+
+export const pad = n => String(n).padStart(2, '0');
+export const isIso = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+export const isTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''));
+export const at = (date, time = '00:00') => new Date(`${date}T${time}:00${OFF}`);
+export const addMin = (d, n) => new Date(+d + n * 60000);
+export const todayIso = (now = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+export function addDaysIso(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+export const weekdayOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+export const digits = s => String(s || '').replace(/\D/g, '');
+export const minutesOf = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+export const timeOf = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+
+/* ---------- formatos (hora de Argentina, se vea desde donde se vea) ---------- */
+const fmt = o => new Intl.DateTimeFormat('es-AR', Object.assign({ timeZone: TZ }, o));
+const F_LONG = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+const F_HM = fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const F_DMY = fmt({ day: '2-digit', month: '2-digit', year: 'numeric' });
+export const F_MON = fmt({ month: 'short' });
+export const F_WK = fmt({ weekday: 'long' });
+export const F_DAY = fmt({ day: 'numeric' });
+export const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+export const hm = d => F_HM.format(d);
+export const dmy = d => F_DMY.format(d);
+export const longDate = iso => cap(F_LONG.format(at(iso, '12:00')));
+export const whenTxt = d => `${cap(F_LONG.format(d))} · ${hm(d)} hs`;
+const MONEY = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+export const money = n => MONEY.format(Math.round(Number(n) || 0));
+export const monthTitle = (y, m) => cap(new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, 15))));
+
+/* ---------- precios ---------- */
+export const validCode = v => /^[A-Z0-9]{6}$/.test(v) && (v.match(/[0-9]/g) || []).length >= 2;
+export const withCode = (sub, c) => (c ? Math.round(sub * (100 - c.pct) / 100) : sub);
+export const depositOf = total => Math.round(total * R.DEPOSIT);
+
+/* ---------- reservas ---------- */
+export const resStart = r => at(r.date, r.time);
+export const balance = r => Math.max(0, r.total - r.paid);
+export const firstPay = r => (r.kind === 'fixed' ? r.total : depositOf(r.total));
+export const limitOf = r => addMin(resStart(r), -R.LIMIT_H * 60);
+export const expired = (r, now = Date.now()) => r.status === 'pendiente' && now - r.created >= R.HOLD_MIN * 60000;
+export const active = (r, now = Date.now()) => r.status === 'confirmada' || (r.status === 'pendiente' && !expired(r, now));
+export function payState(r, now = Date.now()) {
+  if (r.status === 'cancelada') return ['Cancelada', 'bad'];
+  if (r.status === 'pendiente') return expired(r, now) ? ['Vencida sin comprobante', 'dim'] : ['Esperando comprobante', 'warn'];
+  if (balance(r) <= 0) return ['Pagada', 'ok'];
+  return now > +limitOf(r) ? ['Saldo vencido', 'bad'] : ['Seña pagada', 'warn'];
+}
+
+/* ---------- contexto de disponibilidad ----------
+   ctx = { albums, events, settings, blocked, customs:[{id,date,time,albumId}], taken:{eventId:[butacas]} } */
+export const albumOf = (ctx, id) => ctx.albums.find(a => a.id === id) || { id: '', title: 'Disco a confirmar', artist: '', dur: 60, custom: false };
+export const evStart = e => at(e.date, e.time);
+export const upcoming = (ctx, now = Date.now()) => ctx.events.filter(e => +evStart(e) > now).sort((a, b) => evStart(a) - evStart(b));
+export const visible = (ctx, now) => upcoming(ctx, now).slice(0, R.VISIBLE);
+export const minIso = (now = new Date()) => addDaysIso(todayIso(now), R.MIN_DAYS);
+
+export function busy(ctx, exceptId) {
+  const g = Number(ctx.settings.gapMin) || 0, L = [];
+  ctx.events.forEach(e => { const a = evStart(e); L.push([a, addMin(a, albumOf(ctx, e.albumId).dur + g)]); });
+  ctx.customs.forEach(r => { if (r.id === exceptId) return; const a = at(r.date, r.time); L.push([a, addMin(a, albumOf(ctx, r.albumId).dur + g)]); });
+  return L;
+}
+export function slotsFor(ctx, iso, dur, exceptId) {
+  const B = busy(ctx, exceptId), g = Number(ctx.settings.gapMin) || 0, out = [];
+  for (let m = R.FIRST; m <= R.LAST; m += R.STEP) {
+    const t = timeOf(m), s = at(iso, t), e = addMin(s, dur + g);
+    out.push({ t, free: !B.some(([a, b]) => s < b && e > a) });
+  }
+  return out;
+}
+export function customDayState(ctx, iso, dur, min) {
+  if (iso < min) return 'off';
+  if ((ctx.blocked || []).includes(iso)) return 'blocked';
+  if (!slotsFor(ctx, iso, dur).some(x => x.free)) return 'full';
+  return 'ok';
+}
+
+/* El servidor arma el contexto con la base completa; la página lo recibe ya armado, sin datos personales. */
+export function buildCtx(db, now = Date.now()) {
+  const taken = {};
+  const customs = [];
+  db.res.forEach(r => {
+    if (!active(r, now)) return;
+    if (r.kind === 'fixed') (taken[r.eventId] = taken[r.eventId] || []).push(...r.seats);
+    else customs.push({ id: r.id, date: r.date, time: r.time, albumId: r.albumId });
+  });
+  return { albums: db.albums, events: db.events, settings: db.settings, blocked: db.blocked, customs, taken };
+}
+export const takenSet = (ctx, evId) => Object.fromEntries((ctx.taken[evId] || []).map(s => [s, 1]));

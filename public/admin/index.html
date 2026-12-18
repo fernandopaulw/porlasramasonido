@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Administración · Música Inmersiva</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/inmersiva/estilos.css">
+<link rel="icon" href="/img/logo.png">
+<style>
+  body{background:var(--bg)}
+  .adm{margin:24px auto 64px;max-width:1160px}
+  .adm-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+  .adm-top .row{display:flex;flex-wrap:wrap;gap:.5rem}
+  .saving{font:500 .7rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .gate{margin:12vh auto}
+  @media(max-width:640px){.adm{margin:0;border:0;padding:1.2rem max(16px,env(safe-area-inset-left,0px))}}
+</style>
+</head>
+<body>
+<div class="wrap" style="padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))">
+  <div class="adm" id="admBox"><p class="loading">Cargando…</p></div>
+</div>
+<div class="ov" id="ovList" hidden role="dialog" aria-modal="true" aria-labelledby="lsTitle"><div class="modal" id="lsBox"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

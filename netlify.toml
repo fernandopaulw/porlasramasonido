@@ -1,0 +1,30 @@
+# Configuración de Netlify para porlasramasonido.com
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# /inmersiva y /admin sin barra final llevan a su carpeta
+[[redirects]]
+  from = "/inmersiva"
+  to = "/inmersiva/"
+  status = 301
+[[redirects]]
+  from = "/admin"
+  to = "/admin/"
+  status = 301
+
+# El panel no aparece en buscadores ni se guarda en caché
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

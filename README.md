@@ -1,0 +1,118 @@
+# porlasramasonido.com
+
+Sitio de **PORLASRAMAS SONIDO** con las reservas de **Música Inmersiva**.
+
+| Dirección | Qué es |
+|---|---|
+| `porlasramasonido.com` | Página de inicio (en construcción) con la pestaña a Música Inmersiva |
+| `porlasramasonido.com/inmersiva` | Música Inmersiva: funciones, butacas, sesión personalizada |
+| `porlasramasonido.com/admin` | Panel de administración (pide contraseña) |
+
+Las reservas, discos, funciones, códigos, fotos y ajustes se guardan en **Netlify Blobs**, la base de datos de Netlify. No hace falta crear nada aparte: se activa sola la primera vez que alguien entra a la web.
+
+---
+
+## 1. Subir el código a GitHub
+
+1. Entrá a <https://github.com/new>.
+2. Nombre del repositorio: `porlasramasonido`. Dejalo **Private** si querés. No marques "Add a README".
+3. Tocá **Create repository**.
+4. En la página que aparece, tocá **uploading an existing file**.
+5. Descomprimí el zip y arrastrá **todo el contenido de la carpeta `porlasramasonido`** (las carpetas `public` y `netlify`, y los archivos `netlify.toml`, `package.json`, `README.md`, `.gitignore`). No arrastres la carpeta en sí, sino lo que tiene adentro.
+   - Si `.gitignore` no aparece en tu explorador de archivos es porque está oculto. No pasa nada si no se sube.
+6. Abajo, tocá **Commit changes**.
+
+Para cambios futuros: entrás al archivo en GitHub, tocás el lápiz, editás y **Commit changes**. Netlify publica solo cada cambio en un minuto.
+
+## 2. Publicar en Netlify
+
+1. Entrá a <https://app.netlify.com> e iniciá sesión con tu cuenta de GitHub.
+2. **Add new site → Import an existing project → GitHub**.
+3. Autorizá a Netlify y elegí el repositorio `porlasramasonido`.
+4. En la configuración no cambies nada: el archivo `netlify.toml` ya le dice a Netlify qué publicar.
+   - Build command: vacío · Publish directory: `public` · Functions: `netlify/functions`
+5. Tocá **Deploy**.
+
+### Contraseña del panel
+
+1. En Netlify: **Site configuration → Environment variables → Add a variable → Add a single variable**.
+2. Key: `ADMIN_PASSWORD` · Value: la contraseña que quieras (larga, que no uses en otro lado).
+3. Guardá y después **Deploys → Trigger deploy → Deploy site** para que tome la contraseña.
+4. Entrá a `tu-sitio.netlify.app/admin` y probá.
+
+Para cambiarla, editás esa variable y volvés a hacer **Trigger deploy**.
+
+## 3. Conectar el dominio de Namecheap
+
+### En Netlify
+1. **Domain management → Add a domain** → escribí `porlasramasonido.com` → **Verify** → **Add domain**.
+2. Netlify te va a ofrecer usar **Netlify DNS** y te muestra **4 servidores de nombres** (nameservers), algo como `dns1.p01.nsone.net`. Copialos.
+
+### En Namecheap
+1. Entrá a <https://ap.www.namecheap.com> → **Domain List** → al lado de `porlasramasonido.com` tocá **Manage**.
+2. En **Nameservers**, cambiá *Namecheap BasicDNS* por **Custom DNS**.
+3. Pegá los 4 nameservers de Netlify, uno por renglón, y tocá el tilde verde ✔ para guardar.
+
+El cambio tarda entre unos minutos y 24 horas (a veces hasta 48). Cuando Netlify detecta el dominio, activa solo el **HTTPS** (certificado gratuito). Lo ves en **Domain management → HTTPS**. Si no se activa solo, tocá **Verify DNS configuration** y después **Provision certificate**.
+
+`www.porlasramasonido.com` también funciona y redirige a `porlasramasonido.com`.
+
+> **Alternativa sin cambiar los nameservers:** en Namecheap → **Advanced DNS**, borrá los registros que vienen por defecto (*URL Redirect* y *CNAME parkingpage*) y agregá:
+> - Registro **A** · Host `@` · Value `75.2.60.5`
+> - Registro **CNAME** · Host `www` · Value `tu-sitio.netlify.app`
+>
+> Revisá en Netlify (**Domain management**) que te pida esos mismos valores, por si cambiaron.
+
+## 4. Primer uso del panel
+
+1. Entrá a `porlasramasonido.com/admin` con la contraseña.
+2. **Funciones:** cargá las fechas (fecha, hora, disco y precio por butaca). La web muestra las próximas 4.
+3. **Fotos:** subí las fotos reales de la sala (las placas grises desaparecen solas).
+4. **Precios y ajustes:** revisá el alias de pago, la dirección, el WhatsApp y creá códigos de descuento.
+
+Valores con los que arranca la base (todos se cambian desde el panel):
+- Sesión personalizada (sala completa): **$90.000** · seña 50%
+- Precio sugerido por butaca: **$12.000**
+- Alias de pago: **porlasramas.bna**
+- Tiempo entre sesiones: **30 min**
+- 10 discos cargados
+
+### Cómo funciona una reserva
+1. La persona reserva y ve el alias y el monto.
+2. Tiene **30 minutos** para mandar el comprobante por WhatsApp (el mensaje ya sale armado). Mientras tanto el lugar queda tomado.
+3. En **/admin → Reservas** tocás **Confirmar pago**. Si no confirmás en 30 minutos, el lugar se libera solo y la reserva pasa a "Vencidas" (todavía la podés confirmar si el lugar sigue libre).
+4. Desde la reserva confirmada: **Avisar confirmación**, **Recordar saldo** y **Saldo recibido** (sesiones personalizadas).
+5. En **Listas por sesión** descargás el CSV de cada función o sesión (abre en Excel o Google Sheets).
+
+## Reglas fijas (en el código)
+
+Están en `public/js/core.js`, en el bloque `R` del principio:
+
+| Regla | Valor |
+|---|---|
+| Anticipación mínima de la sesión personalizada | 2 días |
+| Horario de inicio de la sesión personalizada | 14:00 a 22:30, cada 30 min |
+| Funciones visibles | 4 |
+| Seña de la sesión personalizada | 50% |
+| Saldo | hasta 24 h antes |
+| Butacas | 9 |
+| Tiempo para mandar el comprobante | 30 min |
+
+## Estructura
+
+```
+porlasramasonido/
+├── netlify.toml               configuración de Netlify
+├── package.json               dependencia: @netlify/blobs
+├── netlify/functions/api.mjs  servidor: reservas, panel, fotos (/api/...)
+└── public/                    lo que se ve en la web
+    ├── index.html             inicio (en construcción)
+    ├── img/                   logo e imágenes del inicio
+    ├── js/core.js             reglas compartidas por la web, el panel y el servidor
+    ├── inmersiva/             página de Música Inmersiva
+    └── admin/                 panel de administración
+```
+
+## Copias de seguridad
+
+Los datos quedan en Netlify aunque vuelvas a publicar el sitio. Para tener una copia, descargá las listas CSV desde el panel cada tanto.

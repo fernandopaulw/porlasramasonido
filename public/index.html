@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PORLASRAMAS SONIDO</title>
+<meta name="description" content="PORLASRAMAS SONIDO: sonido, música, cine y arte en Puerto Iguazú. Sitio en construcción. Conocé Música Inmersiva y reservá tu lugar.">
+<meta property="og:title" content="PORLASRAMAS SONIDO">
+<meta property="og:image" content="https://porlasramasonido.com/img/musica-inmersiva.jpg">
+<link rel="icon" href="/img/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: encabezado con pestañas (Inicio · Música Inmersiva); bloque central con logo, aviso de obra y medidor de nivel; tarjeta grande hacia Música Inmersiva; contacto y pie. Oscuro, con el verde oliva del logo. */
+:root{
+  --bg:#05070a; --bg2:#0b0f0c; --line:#1d2620; --ink:#eef2ea; --mute:#9aa696; --dim:#5e6a5c;
+  --leaf:#c4d16c; --leaf-dk:#8d9a45; --blue:#3f3bd9; --wa:#1f9d57;
+  --f-display:'Archivo','Arial Black',Impact,sans-serif;
+  --f-body:'Manrope','Segoe UI',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-body);-webkit-font-smoothing:antialiased;background-image:radial-gradient(70% 50% at 50% 0%,rgba(196,209,108,.08),transparent 70%)}
+img{max-width:100%;display:block;height:auto}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--leaf);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font:500 .72rem/1 var(--f-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--leaf)}
+
+/* encabezado y pestañas */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:rgba(5,7,10,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:64px}
+.hd .brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;font:800 .8rem var(--f-display);font-stretch:118%;letter-spacing:.1em}
+.hd .brand img{width:46px}
+.tabs{display:flex;gap:.3rem;align-self:stretch}
+.tabs a{display:flex;align-items:center;padding:0 .9rem;text-decoration:none;font:600 .72rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);border-bottom:2px solid transparent}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--leaf)}
+.tabs a.mi{color:#a9a6ff}
+.tabs a.mi:hover{border-bottom-color:var(--blue)}
+.tabs a.ig{padding:0 .5rem;color:var(--ink)}.tabs a.ig svg{width:20px;height:20px}.tabs a.ig:hover{color:var(--leaf)}
+@media(max-width:560px){.hd .brand span{display:none}.tabs a{padding:0 .6rem;font-size:.66rem;letter-spacing:.08em}}
+
+/* bloque central */
+.hero{padding-block:5rem 4rem;display:grid;justify-items:center;text-align:center}
+.logo{width:min(340px,70vw);filter:drop-shadow(0 10px 40px rgba(196,209,108,.15))}
+.status{display:inline-flex;align-items:center;gap:.6rem;margin-top:2rem;padding:.45rem .9rem;border:1px solid var(--leaf-dk);border-radius:999px;font:600 .72rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--leaf)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--leaf);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+h1{margin:1.2rem 0 0;font:900 clamp(2rem,6vw,3.6rem)/1 var(--f-display);font-stretch:118%;text-transform:uppercase;letter-spacing:-.01em;text-wrap:balance;max-width:22ch}
+.lede{margin:1.2rem 0 0;max-width:52ch;color:var(--mute);font-size:1.05rem}
+.meter{display:flex;align-items:flex-end;gap:5px;height:64px;margin-top:2.6rem}
+.meter span{width:7px;border-radius:2px;background:linear-gradient(180deg,var(--leaf),var(--leaf-dk));animation:lvl 1.2s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes lvl{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.meter-cap{margin-top:.7rem;font:500 .66rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){.meter span,.status i{animation:none}.meter span{transform:scaleY(.6)}}
+
+/* tarjeta Música Inmersiva */
+.mi-card{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);margin-block:1rem 4.5rem;border:1px solid #232b5a;background:#04060d;text-decoration:none;overflow:hidden;transition:border-color .2s}
+.mi-card:hover{border-color:var(--blue)}
+.mi-card .pic{position:relative;min-height:280px;background:#02060d url(/img/musica-inmersiva.jpg) center/cover}
+.mi-card .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,#04060d)}
+.mi-card .txt{padding:2.2rem 2rem;display:grid;align-content:center;gap:1rem}
+.mi-card .eyebrow{color:#a9a6ff}
+.mi-card .ttl{width:min(380px,100%)}
+.mi-card p{margin:0;color:#b9c0d4;max-width:42ch}
+.go{display:inline-flex;align-items:center;gap:.6rem;width:max-content;padding:.9rem 1.3rem;background:var(--blue);color:#fff;font:800 .76rem/1 var(--f-display);font-stretch:112%;letter-spacing:.12em;text-transform:uppercase;border-radius:3px}
+.mi-card:hover .go{background:#524ee8}
+@media(max-width:760px){.mi-card{grid-template-columns:minmax(0,1fr)}.mi-card .pic{min-height:220px}.mi-card .pic::after{background:linear-gradient(180deg,transparent 60%,#04060d)}.mi-card .txt{padding:1.6rem 1.3rem 1.8rem}}
+
+/* contacto */
+.contact{border-top:1px solid var(--line);padding-block:3rem}
+.contact h2{margin:.6rem 0 1.4rem;font:800 1.4rem var(--f-display);font-stretch:112%;text-transform:uppercase}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.links a{display:grid;gap:.2rem;padding:1rem 1.1rem;border:1px solid var(--line);background:var(--bg2);text-decoration:none;border-radius:3px;min-width:0}
+.links a:hover{border-color:var(--leaf-dk)}
+.links span{font:600 .66rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.links b{font-weight:700;overflow-wrap:anywhere}
+@media(max-width:640px){.links{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line);padding-block:1.6rem 2.4rem;font:500 .72rem var(--f-mono);letter-spacing:.08em;color:var(--dim)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <a class="brand" href="/" aria-label="PORLASRAMAS SONIDO, inicio"><img src="/img/logo.png" alt="" width="602" height="466"><span>PORLASRAMAS SONIDO</span></a>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="/" aria-current="page">Inicio</a>
+      <a class="mi" href="/inmersiva/">Música Inmersiva</a>
+      <a class="ig" href="https://www.instagram.com/porlasramasonido" target="_blank" rel="noopener" aria-label="Instagram de PORLASRAMAS SONIDO"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <img class="logo" src="/img/logo.png" alt="PORLASRAMAS SONIDO" width="602" height="466">
+    <div class="status"><i aria-hidden="true"></i>Sitio en construcción</div>
+    <h1>Estamos armando nuestra nueva web</h1>
+    <p class="lede">PORLASRAMAS SONIDO es sonido, música, cine y arte. Hacemos todo tipo de trabajos vinculados al mundo del audio. Muy pronto vas a encontrar acá nuestros servicios, equipamiento y producciones.</p>
+    <div class="meter" id="meter" aria-hidden="true"></div>
+    <div class="meter-cap">Probando niveles</div>
+  </section>
+
+  <section class="wrap">
+    <a class="mi-card" href="/inmersiva/">
+      <div class="pic" role="img" aria-label="Figura humana flotando sobre una lluvia de ceros y unos"></div>
+      <div class="txt">
+        <span class="eyebrow">Ya disponible · Experiencia sensorial</span>
+        <img class="ttl" src="/img/titulo-mi.png" alt="Música Inmersiva" width="1078" height="297" loading="lazy">
+        <p>Un álbum entero, sin interrupciones, en un sistema de sonido 5.1 y oscuridad total. Funciones programadas y sesiones privadas para tu grupo.</p>
+        <span class="go">Ver fechas y reservar →</span>
+      </div>
+    </a>
+  </section>
+
+  <section class="contact">
+    <div class="wrap">
+      <span class="eyebrow">Contacto</span>
+      <h2>Hablemos</h2>
+      <div class="links">
+        <a href="https://wa.me/5493764245659?text=Hola!%20Les%20escribo%20desde%20porlasramasonido.com" target="_blank" rel="noopener"><span>WhatsApp</span><b>+54 3764 245659</b></a>
+        <a href="https://www.instagram.com/porlasramasonido" target="_blank" rel="noopener"><span>Instagram</span><b>@porlasramasonido</b></a>
+        <a href="https://www.facebook.com/porlasramasonido" target="_blank" rel="noopener"><span>Facebook</span><b>porlasramasonido</b></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>© <span id="yr">2026</span> PORLASRAMAS SONIDO</span><span>porlasramasonido.com</span></div></footer>
+
+<script>
+(()=>{const m=document.getElementById('meter');let h='';for(let i=0;i<28;i++){const d=(Math.sin(i*1.7)*0.5+0.5)*0.9,dur=0.7+((i*37)%10)/12;h+=`<span style="height:${30+Math.round(Math.abs(Math.sin(i*.45))*70)}%;animation-delay:-${d.toFixed(2)}s;animation-duration:${dur.toFixed(2)}s"></span>`}m.innerHTML=h;document.getElementById('yr').textContent=new Date().getFullYear()})();
+</script>
+</body>
+</html>

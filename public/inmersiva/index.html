@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Música Inmersiva · PORLASRAMAS SONIDO</title>
+<meta name="description" content="Escuchá un álbum entero, sin interrupciones, en un sistema de sonido 5.1 y oscuridad total. Reservá tu butaca o armá tu sesión privada en Puerto Iguazú.">
+<meta property="og:title" content="Música Inmersiva · PORLASRAMAS SONIDO">
+<meta property="og:image" content="https://porlasramasonido.com/img/musica-inmersiva.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/inmersiva/estilos.css">
+<link rel="icon" href="/img/logo.png">
+
+
+</head>
+<body>
+<div class="bgfix" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/" aria-label="PORLASRAMAS SONIDO, inicio"><img src="/inmersiva/img/logo-porlasramas.png" alt="PORLASRAMAS SONIDO" width="602" height="466"></a>
+    <nav aria-label="Principal">
+      <a href="#fechas" data-go="fechas">Fechas</a>
+      <a class="res" href="#sesion" data-go="sesion">Tu sesión</a>
+      <a class="hide-s" href="#donde" data-go="donde">Dónde</a>
+      <a class="ig" id="igTop" href="https://www.instagram.com/porlasramasonido" target="_blank" rel="noopener" aria-label="Instagram de PORLASRAMAS SONIDO"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="inicio">
+  <div class="wrap hero-in">
+    <div>
+      <h1 class="ttl"><img src="/inmersiva/img/titulo.png" alt="Música Inmersiva" width="1078" height="297"></h1>
+      <p class="kick">Experiencia sensorial</p>
+      <p class="q q-top">¿Qué pasa cuando suprimimos un sentido y potenciamos otro?</p>
+    </div>
+    <div></div>
+    <div class="hero-bot">
+      <p class="q q-bot">¿Qué pasa cuando suprimimos un sentido y potenciamos otro?</p>
+      <p class="inv">Te invitamos a escuchar un álbum entero, sin interrupciones, a través de un sistema de sonido 5.1 en oscuridad total.</p>
+      <div class="cta">
+        <a class="btn" href="#fechas" data-go="fechas">Reservar una butaca</a>
+        <a class="btn ghost" href="#sesion" data-go="sesion">Armar mi propia sesión</a>
+      </div>
+      <ul class="facts"><li><b>9</b> butacas</li><li><b>5.1</b> canales</li><li><b>1</b> álbum completo</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sala">
+  <div class="wrap sala-grid">
+    <div class="sala-map" id="salaMap"></div>
+    <div>
+      <div class="eyebrow">La sala</div>
+      <h2 class="display">El sonido te rodea</h2>
+      <p class="lede">Tres parlantes al frente, dos detrás de las butacas y un subwoofer. Nueve butacas en el centro, donde el sistema 5.1 se escucha como fue pensado. Sin luz, sin pantallas, sin cortes entre canciones.</p>
+      <div class="chan"><div><b>3</b><span>Frontales</span></div><div><b>2</b><span>Traseros</span></div><div><b>1</b><span>Subwoofer</span></div></div>
+      <div class="shots" id="shots" aria-label="Fotos de la sala"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="donde">
+  <div class="wrap donde">
+    <div class="txt">
+      <div class="eyebrow">Dónde</div>
+      <h2 class="display">La Cabaña de los Muñecos</h2>
+      <p>En el SUM (Salón de Usos Múltiples) de La Cabaña de los Muñecos, un espacio cultural interdisciplinario que tiene como misión ofrecer a la comunidad de Puerto Iguazú y sus visitantes un lugar de encuentro, y que busca promover el desarrollo de las artes escénicas y otras disciplinas.</p>
+      <div class="addr"><span>Dirección</span><b id="dAddr"></b></div>
+      <a class="btn" id="mapsBtn" href="https://maps.app.goo.gl/KDVniMYcVMsGBTkE8" target="_blank" rel="noopener">Abrir en Google Maps</a>
+    </div>
+    <div class="pics">
+      <figure><img src="/inmersiva/img/la-cabana.jpg" alt="Frente de La Cabaña de los Muñecos, casa de madera con balcón y muñecos" width="900" height="900" loading="lazy"><figcaption>La Cabaña de los Muñecos, frente</figcaption></figure>
+      <figure><img src="/inmersiva/img/mapa-ingreso.jpg" alt="Mapa de ingreso: desde el estacionamiento, una línea punteada lleva por el pasillo hasta el S.U.M." width="820" height="1253" loading="lazy"><figcaption>Mapa de ingreso. Desde el estacionamiento, seguí la línea punteada hasta el S.U.M.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fechas">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Funciones programadas</div>
+      <h2 class="display">Próximas fechas</h2>
+      <p class="lede">Elegí la función y tu butaca en el plano de la sala. Se paga el total por transferencia al reservar.</p>
+    </div>
+    <div class="ev-list" id="evList"></div>
+  </div>
+</section>
+
+<section class="band alt" id="sesion">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Sesión personalizada</div>
+      <h2 class="display">Armá tu propia sesión</h2>
+      <p class="lede">La sala completa para tu grupo, hasta 9 personas. Elegí el disco, el día y la hora. Reservás con una seña del 50% por transferencia y el resto se paga hasta 24 horas antes.</p>
+    </div>
+    <div class="ses-grid">
+      <form class="panel" id="cForm" novalidate>
+        <div class="fld"><span class="lbl" id="albLbl">1 · Disco</span><div class="albums" id="albList" role="radiogroup" aria-labelledby="albLbl"></div></div>
+        <div class="when-grid">
+          <div class="fld"><span class="lbl">2 · Día</span><div class="cal" id="cCal"></div>
+            <div class="cal-leg"><span><i style="background:#0a1424;border:1px solid #2a3c5a"></i>Libre</span><span><i style="background:#1a0e18"></i>No disponible</span><span><i style="background:var(--blue)"></i>Elegido</span></div></div>
+          <div class="fld"><span class="lbl">3 · Hora de inicio</span><div id="cSlots"></div><p class="dayinfo" id="cDayInfo"></p></div>
+        </div>
+        <div class="fld"><span class="lbl" id="pplLbl">4 · Personas</span>
+          <div class="step" role="group" aria-labelledby="pplLbl"><button type="button" id="pMinus" aria-label="Una persona menos">−</button><output id="pOut" aria-live="polite">4</output><button type="button" id="pPlus" aria-label="Una persona más">+</button></div>
+        </div>
+        <div class="fld"><label for="cCode">Código de descuento (opcional)</label><div class="codebox"><input type="text" id="cCode" maxlength="6" autocomplete="off" placeholder="6 caracteres"><button class="btn ghost sm" type="button" data-code="c">Aplicar</button></div><p class="codemsg" id="cCodeMsg" aria-live="polite"></p></div>
+        <div class="row2">
+          <div class="fld"><label for="cName">Nombre y apellido</label><input type="text" id="cName" autocomplete="name"></div>
+          <div class="fld"><label for="cPhone">Tu WhatsApp</label><input type="tel" id="cPhone" autocomplete="tel" placeholder="+54 …"></div>
+        </div>
+        <p class="err" id="cErr" role="alert"></p>
+        <button class="btn" type="submit">Reservar la sala</button>
+        <p class="note">Si necesitás reprogramar, escribinos por mensaje directo con al menos 24 horas de antelación y te ofrecemos nuevas opciones.</p>
+      </form>
+      <aside class="panel sum" aria-label="Resumen de tu sesión">
+        <h3>Tu sesión</h3>
+        <dl class="kv" id="cSum"></dl>
+        <div class="tot"><span>Seña hoy (50%)</span><b id="cDep">$0</b></div>
+        <div class="tot sub"><span id="cBalLbl">Saldo</span><b id="cBal">$0</b></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="band clear">
+  <div class="wrap">
+    <div class="sec-head"><div class="eyebrow">Cómo funciona</div><h2 class="display">Tres pasos</h2></div>
+    <ol class="steps">
+      <li><h3>Reservá</h3><p>Elegí una función y tu butaca, o armá tu sesión con el disco, el día y la hora que quieras.</p></li>
+      <li><h3>Transferí y mandá el comprobante</h3><p>Pagás al alias que te mostramos y nos enviás el comprobante por WhatsApp, con el mensaje ya armado.</p></li>
+      <li><h3>Te confirmamos</h3><p>Revisamos el pago y te confirmamos la reserva. El día de la función llegás, se apaga la luz y suena el álbum completo.</p></li>
+    </ol>
+    <div class="cond">
+      <div><h3>Funciones programadas</h3><ul>
+        <li>Se paga el total por transferencia al reservar.</li>
+        <li>La reserva queda confirmada cuando recibimos el comprobante. Si no llega en 30 minutos, el lugar se libera.</li>
+      </ul></div>
+      <div><h3>Sesión personalizada</h3><ul>
+        <li>Se reserva con al menos 2 días de anticipación. Inicio entre las 14:00 y las 22:30.</li>
+        <li>Seña del 50% al reservar. El saldo se paga hasta 24 horas antes.</li>
+        <li>Seña y saldo se pagan por transferencia; mandás cada comprobante por WhatsApp.</li>
+        <li>Si necesitás reprogramar, pedilo por mensaje directo con al menos 24 horas de antelación y te ofrecemos nuevas opciones.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <img class="logo" src="/inmersiva/img/logo-porlasramas.png" alt="PORLASRAMAS SONIDO" width="602" height="466" loading="lazy">
+      <p class="note">Música Inmersiva es una propuesta de PORLASRAMAS SONIDO.</p>
+      <p><a href="https://fernandopaulw.wixsite.com/website" target="_blank" rel="noopener">Conocé el proyecto</a></p>
+    </div>
+    <div><h4>Lugar</h4><p id="fAddr"></p><p><a href="https://maps.app.goo.gl/KDVniMYcVMsGBTkE8" target="_blank" rel="noopener">Ver en Google Maps</a></p></div>
+    <div><h4>Consultas</h4><p>WhatsApp <a id="fWa" href="#" target="_blank" rel="noopener"></a></p><p><a class="ig-foot" id="igFoot" href="https://www.instagram.com/porlasramasonido" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@porlasramasonido</a></p></div>
+  </div>
+</footer>
+
+<a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5l1.3-3.8A8 8 0 1 1 8.4 19z"/><path d="M9 9.5c.3 2 2.2 4 4.5 4.6l1.1-1.2 1.7.8-.4 1.6c-3.6.4-7.4-3.3-7-6.9l1.6-.4.8 1.7z" fill="currentColor" stroke="none"/></svg><span>Consultas</span></a>
+
+<div class="ov" id="ovBook" hidden role="dialog" aria-modal="true" aria-labelledby="bkTitle"><div class="modal" id="bkBox"></div></div>
+<div class="ov" id="ovDone" hidden role="dialog" aria-modal="true" aria-labelledby="dnTitle"><div class="modal narrow" id="dnBox"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script type="module" src="/inmersiva/app.js"></script>
+</body>
+</html>
