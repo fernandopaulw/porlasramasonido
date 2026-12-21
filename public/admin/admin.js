@@ -1,7 +1,9 @@
 import {
   R, pad, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, dmy, longDate, whenTxt, money, monthTitle,
+  F_MON, F_WK, F_DAY, cap,
   validCode, depositOf, resStart, balance, firstPay, limitOf, expired, active, payState, albumOf, evStart, buildCtx, takenSet
 } from '/js/core.js';
+import { drawTicket, loadTicketFonts } from '/admin/ticket.js';
 
 /* ================= utilidades ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -62,16 +64,78 @@ const albumOpts = sel => D.albums.map(a => `<option value="${esc(a.id)}"${a.id =
 const waLink = (txt, num) => `https://wa.me/${num || D.settings.phone}?text=${encodeURIComponent(txt)}`;
 
 /* ================= reservas ================= */
-function confirmMsg(r) {
+const VARS = [['nombre', 'Nombre del cliente'], ['codigo', 'Código de reserva'], ['disco', 'Nombre del disco'], ['artista', 'Artista'], ['fecha', 'Ej: Sábado 10 de enero'], ['hora', 'Ej: 21:30'], ['butacas', 'Butacas o “Sala completa · N personas”'], ['personas', 'Cantidad de personas'], ['total', 'Total de la reserva'], ['saldo', 'Saldo y hasta cuándo (vacío si ya pagó todo)'], ['direccion', 'Dirección del lugar']];
+function fillMsg(tpl, r) {
   const a = album(r.albumId), b = balance(r);
-  return `Hola ${r.name}! Recibimos tu pago. Tu reserva ${r.code} de Música Inmersiva está confirmada: ${a.title}, ${whenTxt(resStart(r)).toLowerCase()}${r.kind === 'fixed' ? ', butacas ' + r.seats.join(', ') : ''}.` + (b > 0 ? ` Recordá que el saldo de ${money(b)} se paga hasta el ${whenTxt(limitOf(r)).toLowerCase()} a ${D.settings.payLink}.` : '') + ` Te esperamos en ${D.settings.address}.`;
+  const v = {
+    nombre: r.name, codigo: r.code, disco: a.title, artista: a.artist, fecha: longDate(r.date), hora: r.time,
+    butacas: r.kind === 'fixed' ? (r.seats.length === 1 ? 'Butaca: ' : 'Butacas: ') + r.seats.join(', ') : `Sala completa · ${r.people} ${r.people === 1 ? 'persona' : 'personas'}`,
+    personas: String(r.people), total: money(r.total),
+    saldo: b > 0 ? `Saldo: ${money(b)}, se paga hasta el ${whenTxt(limitOf(r)).toLowerCase()} a ${D.settings.payLink}` : '',
+    direccion: D.settings.address
+  };
+  // cada línea con una palabra entre llaves que queda vacía (o solo con su etiqueta, ej. "Saldo: ") se borra
+  return String(tpl || '').split('\n').map(line => {
+    if (!/\{\w+\}/.test(line)) return line;
+    let empty = false;
+    const out = line.replace(/\{(\w+)\}/g, (m, k) => { if (!(k in v)) return m; if (!v[k]) empty = true; return v[k]; });
+    return empty && out.replace(/[^:]*:\s*$/, '').trim() === '' ? null : out;
+  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+const confirmMsg = r => fillMsg(D.settings.confirmMsg, r);
+
+/* ---- ticket PNG ---- */
+let TIMG = null;
+const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+async function ticketAssets() {
+  if (!TIMG) {
+    await loadTicketFonts();
+    const [bg, bits, title, logo] = await Promise.all(['/inmersiva/img/fondo-alto.jpg', '/inmersiva/img/fondo-binario.jpg', '/inmersiva/img/titulo.png', '/img/logo.png'].map(loadImg));
+    TIMG = { bg, bits, title, logo };
+  }
+  return TIMG;
+}
+function ticketData(r) {
+  const a = album(r.albumId), s = resStart(r), lim = limitOf(r), b = balance(r);
+  return {
+    kind: r.kind, code: r.code, title: a.title, artist: a.artist, year: a.year, dur: a.dur,
+    weekday: cap(F_WK.format(s)), day: F_DAY.format(s), month: F_MON.format(s).replace('.', ''), time: r.time,
+    seats: r.seats, people: r.people, name: r.name, totalTxt: money(r.total), disc: r.disc,
+    balance: b, balanceTxt: money(b), balanceUntil: `${F_WK.format(lim).slice(0, 3)} ${dmy(lim).slice(0, 5)} ${hm(lim)}`,
+    address: 'SUM de La Cabaña de los Muñecos · ' + D.settings.address
+  };
+}
+async function ticketBlob(r) {
+  const c = document.createElement('canvas');
+  drawTicket(c, ticketData(r), await ticketAssets());
+  return await new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+const ticketName = r => `Ticket ${r.code} - Musica Inmersiva.png`;
+async function ticketAction(kind, id) {
+  const r = D.res.find(x => x.id === id); if (!r) return;
+  mark('Generando ticket…');
+  try {
+    const blob = await ticketBlob(r);
+    if (kind === 'share') {
+      const file = new File([blob], ticketName(r), { type: 'image/png' });
+      try { await navigator.share({ files: [file], text: confirmMsg(r) }); }
+      catch (e) { if (e && e.name !== 'AbortError') toast('No se pudo compartir. Usá Descargar ticket.'); }
+    } else {
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = ticketName(r); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Ticket descargado');
+    }
+  } catch { toast('No pudimos generar el ticket. Probá de nuevo.'); }
+  finally { mark(''); }
+}
+const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 't.png', { type: 'image/png' })] })); } catch { return false; } })();
 const remindMsg = r => `Hola ${r.name}! Te escribimos de Música Inmersiva. Tu sesión del ${whenTxt(resStart(r)).toLowerCase()} tiene un saldo de ${money(balance(r))}. Podés transferirlo hasta el ${whenTxt(limitOf(r)).toLowerCase()} a ${D.settings.payLink} y mandarnos el comprobante por acá. Tu código es ${r.code}.`;
 function resRow(r) {
   const a = album(r.albumId), [st, cls] = payState(r), bl = balance(r), cli = digits(r.phone); let acts = '';
   if (r.status === 'pendiente') acts = `<button class="btn sm" data-adm="ok" data-id="${r.id}" type="button">${expired(r) ? 'Confirmar igual' : 'Confirmar pago'} · ${money(firstPay(r))}</button><button class="btn ghost sm" data-adm="cancel" data-id="${r.id}" type="button">Cancelar</button>`;
   else if (r.status === 'confirmada') {
-    acts = `<a class="btn ghost sm" href="${esc(waLink(confirmMsg(r), cli))}" target="_blank" rel="noopener">Avisar confirmación</a>`;
+    acts = (canShareFiles ? `<button class="btn sm" data-tk="share" data-id="${r.id}" type="button">Compartir ticket</button>` : '') +
+      `<button class="btn ${canShareFiles ? 'ghost ' : ''}sm" data-tk="dl" data-id="${r.id}" type="button">Descargar ticket</button><a class="btn ghost sm" href="${esc(waLink(confirmMsg(r), cli))}" target="_blank" rel="noopener">Enviar confirmación</a>`;
     if (bl > 0) acts += `<button class="btn sm" data-adm="bal" data-id="${r.id}" type="button">Saldo recibido · ${money(bl)}</button><a class="btn ghost sm" href="${esc(waLink(remindMsg(r), cli))}" target="_blank" rel="noopener">Recordar saldo</a>`;
     acts += `<button class="btn ghost sm" data-adm="cancel" data-id="${r.id}" type="button">Cancelar</button>`;
   } else acts = `<button class="btn ghost sm" data-adm="restore" data-id="${r.id}" type="button">Restaurar como pendiente</button>`;
@@ -197,13 +261,27 @@ function renderTab() {
      <div class="fld"><label for="sWaShow">WhatsApp como se muestra</label><input type="text" id="sWaShow" data-set="phoneShow" value="${esc(s.phoneShow)}"></div>
      <div class="fld"><label for="sIg">Instagram</label><input type="text" id="sIg" data-set="instagram" value="${esc(s.instagram)}"></div>
      </div></div>
-     <div class="lbl" style="margin:.6rem 0 .3rem">Códigos de descuento</div>
+     <div class="lbl" style="margin:.6rem 0 .3rem">Mensaje de confirmación</div>
+     <p class="note" style="margin:0">Es el mensaje que se abre en WhatsApp con <b>Enviar confirmación</b>. Tocá una palabra para insertarla: se reemplaza por los datos de cada reserva. Las líneas que quedan vacías se borran solas.</p>
+     <div class="msgedit"><div><textarea class="csv tmpl" id="sMsg" spellcheck="true">${esc(s.confirmMsg || '')}</textarea>
+       <div class="vars">${VARS.map(([k, d]) => `<button class="var" type="button" data-vin="${k}" title="${esc(d)}">{${k}}</button>`).join('')}</div>
+       <div class="acts" style="margin-top:.8rem"><button class="btn sm" data-act="msgSave" type="button">Guardar mensaje</button><button class="btn ghost sm" data-act="msgReset" type="button">Restaurar texto original</button></div></div>
+       <div><span class="lbl">Vista previa con una reserva de ejemplo</span><pre class="msg" id="msgPrev"></pre></div></div>
+     <div class="lbl" style="margin:1.6rem 0 .3rem">Códigos de descuento</div>
      <p class="note" style="margin:0">Mínimo 6 caracteres (letras o números, hasta 20) con al menos 2 números. Valen para funciones y sesiones.</p>
      <div class="codebox" style="margin-top:.7rem;flex-wrap:wrap"><input type="text" id="ncCode" maxlength="20" placeholder="Código" style="max-width:240px;text-transform:uppercase;font-family:var(--f-mono)"><input type="number" id="ncPct" min="1" max="100" value="10" style="max-width:110px" aria-label="Porcentaje"><span class="hint" style="align-self:center">%</span><button class="btn ghost sm" data-act="genCode" type="button">Generar</button><button class="btn sm" data-act="addCode" type="button">Crear código</button></div>
      <div class="codes">${D.codes.length ? D.codes.map(c => { const uses = D.res.filter(r => r.disc && r.disc.code === c.code && r.status === 'confirmada').length; return `<div class="crow"><b>${esc(c.code)}</b><label class="chk" style="gap:.3rem"><input type="number" data-cpct="${esc(c.code)}" min="1" max="100" value="${c.pct}" aria-label="Porcentaje de ${esc(c.code)}">%</label><span class="hint">${uses} ${uses === 1 ? 'uso confirmado' : 'usos confirmados'}</span><label class="chk"><input type="checkbox" data-con="${esc(c.code)}"${c.on ? ' checked' : ''}> Activo</label><button class="btn ghost sm" data-cdel="${esc(c.code)}" type="button">Quitar</button></div>`; }).join('') : '<p class="hint">Todavía no hay códigos.</p>'}</div>
      <div class="lbl" style="margin:1.6rem 0 .6rem">Reglas fijas</div>
      <ul class="fixed-rules"><li><b>Funciones:</b> pago del 100% por transferencia · 9 butacas · se ven las próximas 4.</li><li><b>Sesión personalizada:</b> precio por sala completa · 2 días de anticipación · inicio de 14:00 a 22:30 · seña del 50% y saldo hasta 24 h antes · las reprogramaciones se piden por mensaje directo.</li><li><b>Confirmación:</b> manual, cuando llega el comprobante por WhatsApp. Sin comprobante, el lugar se libera a los 30 minutos.</li><li><b>Contraseña del panel:</b> se cambia en Netlify (variable ADMIN_PASSWORD).</li></ul>`;
+    msgPreview();
   }
+}
+
+const DEFAULT_MSG = 'Hola {nombre}! Recibimos tu pago y tu reserva de Música Inmersiva está confirmada.\nCódigo: {codigo}\nDisco: {disco} · {artista}\nFecha: {fecha} · {hora} hs\n{butacas}\nLugar: {direccion}\n{saldo}\nTe mando tu ticket: presentalo al ingresar. ¡Te esperamos!';
+function msgPreview() {
+  const ta = $('#sMsg'), out = $('#msgPrev'); if (!ta || !out) return;
+  const sample = D.res.find(r => r.status === 'confirmada') || { name: 'Ana Pérez', code: 'MI-7K3P', albumId: (D.albums[0] || {}).id, date: todayIso(), time: '20:00', kind: 'fixed', seats: ['B2', 'B3'], people: 2, total: 24000, paid: 24000 };
+  out.textContent = fillMsg(ta.value, sample);
 }
 
 /* ================= eventos ================= */
@@ -213,6 +291,10 @@ document.addEventListener('click', e => {
   if ((n = c('[data-close]'))) { $('#' + n.getAttribute('data-close')).hidden = true; return; }
   if (!D) return;
   if ((n = c('[data-tab]'))) { tab = n.getAttribute('data-tab'); renderAdmin(); return; }
+  if ((n = c('[data-tk]'))) { ticketAction(n.getAttribute('data-tk'), n.getAttribute('data-id')); return; }
+  if ((n = c('[data-vin]'))) { const ta = $('#sMsg'), v = '{' + n.getAttribute('data-vin') + '}', p = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, p) + v + ta.value.slice(ta.selectionEnd ?? p); ta.focus(); ta.selectionStart = ta.selectionEnd = p + v.length; msgPreview(); return; }
+  if ((n = c('[data-act=msgSave]'))) { save('settings', { confirmMsg: $('#sMsg').value }, 'Mensaje guardado'); return; }
+  if ((n = c('[data-act=msgReset]'))) { $('#sMsg').value = DEFAULT_MSG; msgPreview(); toast('Texto original restaurado: tocá Guardar mensaje'); return; }
   if ((n = c('[data-adm]'))) { resAction(n.getAttribute('data-adm'), n.getAttribute('data-id')); return; }
   if ((n = c('[data-csv]'))) { downloadCSV(n.getAttribute('data-csv')); return; }
   if ((n = c('[data-csvv]'))) { viewCSV(n.getAttribute('data-csvv')); return; }
@@ -262,11 +344,13 @@ document.addEventListener('change', e => {
   if (t.hasAttribute('data-ev')) { const L = copyOf('events'), ev = L.find(x => x.id === t.getAttribute('data-ev')); if (ev) { ev[k] = k === 'price' ? (Number(t.value) || 0) : t.value; save('events', L); } }
   else if (t.hasAttribute('data-alb')) { const L = copyOf('albums'), al = L.find(x => x.id === t.getAttribute('data-alb')); if (al) { al[k] = k === 'custom' ? t.checked : k === 'dur' ? Math.max(1, Number(t.value) || 1) : k === 'year' ? (Number(t.value) || null) : t.value; save('albums', L); } }
   else if (t.hasAttribute('data-set')) { save('settings', { [t.getAttribute('data-set')]: t.value.trim() }); }
+  else if (t.id === 'sMsg') { /* se guarda con el botón */ }
   else if (t.hasAttribute('data-photo')) photoUpload(t);
   else if (t.hasAttribute('data-pcap')) { const L = copyOf('photos'), p = L.find(x => x.id === t.getAttribute('data-pcap')); if (p) { p.cap = t.value.trim(); save('photos', L); } }
   else if (t.hasAttribute('data-cpct')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-cpct')); if (c) { c.pct = Math.min(100, Math.max(1, Math.round(Number(t.value) || 1))); save('codes', L); } }
   else if (t.hasAttribute('data-con')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-con')); if (c) { c.on = t.checked; save('codes', L, c.on ? 'Código activado' : 'Código desactivado'); } }
 });
+document.addEventListener('input', e => { if (e.target.id === 'sMsg') msgPreview(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ovList').hidden = true; });
 
 /* ================= arranque ================= */

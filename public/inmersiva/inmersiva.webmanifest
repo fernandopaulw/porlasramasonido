@@ -1,0 +1,14 @@
+{
+  "id": "/inmersiva/",
+  "name": "Música Inmersiva",
+  "short_name": "Inmersiva",
+  "start_url": "/inmersiva/",
+  "scope": "/inmersiva/",
+  "display": "standalone",
+  "theme_color": "#05070a",
+  "background_color": "#05070a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

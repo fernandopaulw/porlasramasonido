@@ -84,6 +84,13 @@ Valores con los que arranca la base (todos se cambian desde el panel):
 4. Desde la reserva confirmada: **Avisar confirmación**, **Recordar saldo** y **Saldo recibido** (sesiones personalizadas).
 5. En **Listas por sesión** descargás el CSV de cada función o sesión (abre en Excel o Google Sheets).
 
+### Ticket y mensaje de confirmación
+- En cada reserva confirmada: **Descargar ticket** (PNG vertical para el celular) y **Enviar confirmación** (abre WhatsApp con el mensaje ya armado; adjuntás el ticket). Desde el celular aparece además **Compartir ticket**, que manda la imagen y el mensaje juntos.
+- El texto del mensaje se edita en **Precios y ajustes → Mensaje de confirmación**, con palabras como `{nombre}`, `{codigo}`, `{fecha}` que se reemplazan solas.
+
+### Acceso directo al panel en el celular
+Abrí `porlasramasonido.com/admin` en Chrome → menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**). Se crea el acceso **Panel MI** que abre directo el panel. Si ya tenías uno viejo que abría la web, borralo y crealo de nuevo.
+
 ## Reglas fijas (en el código)
 
 Están en `public/js/core.js`, en el bloque `R` del principio:

@@ -1,0 +1,15 @@
+{
+  "id": "/admin/",
+  "name": "Panel · Música Inmersiva",
+  "short_name": "Panel MI",
+  "description": "Panel de administración de Música Inmersiva",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "theme_color": "#05070a",
+  "background_color": "#05070a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
