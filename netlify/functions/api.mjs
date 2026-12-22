@@ -4,7 +4,7 @@
 import { getStore } from '@netlify/blobs';
 import { createHash, timingSafeEqual, randomInt } from 'node:crypto';
 import {
-  R, SEAT_IDS, isIso, isTime, digits, validCode, withCode, todayIso, addDaysIso,
+  R, SEAT_IDS, DEFAULT_MSGS, isIso, isTime, digits, validCode, withCode, todayIso, addDaysIso,
   buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet
 } from '../../public/js/core.js';
 
@@ -23,7 +23,8 @@ const DEFAULTS = {
     address: 'Calle Ceibo 3016, Puerto Iguazú',
     phone: '5493764245659',
     phoneShow: '+54 3764 245659',
-    instagram: 'https://www.instagram.com/porlasramasonido'
+    instagram: 'https://www.instagram.com/porlasramasonido',
+    ...DEFAULT_MSGS
   },
   albums: [
     { id: 'a01', artist: 'Porcupine Tree', title: 'In Absentia', year: 2002, dur: 68, custom: true },
@@ -165,10 +166,13 @@ async function requireAdmin(req) {
   const got = req.headers.get('x-admin-key') || '';
   if (!timingSafeEqual(sha(got), sha(pass))) { await new Promise(r => setTimeout(r, 700)); bad('Contraseña incorrecta.', 401); }
 }
+const msgRule = k => v => String(v ?? '').trim() === '' ? DEFAULT_MSGS[k]
+  : String(v).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, 1500);
 const SETTINGS_RULES = {
   priceRoom: v => num(v), priceSeat: v => num(v), gapMin: v => num(v, 0, 240),
   payLink: v => clean(v, 300), address: v => clean(v, 160), phone: v => digits(v).slice(0, 20),
-  phoneShow: v => clean(v, 40), instagram: v => clean(v, 200)
+  phoneShow: v => clean(v, 40), instagram: v => clean(v, 200),
+  ...Object.fromEntries(Object.keys(DEFAULT_MSGS).map(k => [k, msgRule(k)]))
 };
 function sanitize(section, value, db) {
   const arr = Array.isArray(value) ? value : bad('Datos inválidos.');
@@ -210,6 +214,11 @@ async function admin(req, parts) {
       }
       const gone = b.section === 'photos' ? db.photos.filter(p => !(b.value || []).some(x => x.id === p.id)) : [];
       db[b.section] = sanitize(b.section, b.value, db);
+      // si cambia la fecha, la hora o el disco de una función, sus reservas quedan con los datos nuevos
+      if (b.section === 'events') for (const r of db.res) {
+        const e = r.kind === 'fixed' && r.status !== 'cancelada' && db.events.find(x => x.id === r.eventId);
+        if (e) { if (r.date !== e.date || r.time !== e.time) r.infoAt = null; r.date = e.date; r.time = e.time; r.albumId = e.albumId; }
+      }
       return gone;
     });
     for (const p of removed) if (p.blob) await store().delete('foto/' + p.blob);
@@ -227,11 +236,18 @@ async function admin(req, parts) {
         r.paid = firstPay(r); r.status = 'confirmada'; r.confirmedAt = now; return 'Reserva confirmada';
       }
       if (b.action === 'bal') { if (r.status !== 'confirmada') bad('La reserva no está confirmada.'); r.paid = r.total; return 'Saldo registrado'; }
+      // lista del evento: llegada y avisos enviados (on: true marca, false desmarca)
+      const MARKS = { arrive: 'arrivedAt', info: 'infoAt', late: 'lateAt' };
+      if (Object.hasOwn(MARKS, b.action)) {
+        if (r.status !== 'confirmada') bad('La reserva no está confirmada.');
+        r[MARKS[b.action]] = b.on ? now : null;
+        return b.action === 'arrive' ? (b.on ? 'Llegada registrada' : 'Llegada desmarcada') : 'Listo';
+      }
       if (b.action === 'cancel') { r.status = 'cancelada'; return 'Reserva cancelada: el lugar quedó libre'; }
       if (b.action === 'restore') {
         if (r.status !== 'cancelada' && !expired(r, now)) bad('Esa reserva no está cancelada.');
         if (clashes(db, r)) bad('Ese lugar ya está ocupado por otra reserva.', 409);
-        r.status = 'pendiente'; r.paid = 0; r.created = now; return 'Reserva restaurada como pendiente: tiene 30 minutos';
+        r.status = 'pendiente'; r.paid = 0; r.created = now; r.arrivedAt = r.infoAt = r.lateAt = null; return 'Reserva restaurada como pendiente: tiene 30 minutos';
       }
       bad('Acción desconocida.');
     });

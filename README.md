@@ -66,7 +66,7 @@ El cambio tarda entre unos minutos y 24 horas (a veces hasta 48). Cuando Netlify
 ## 4. Primer uso del panel
 
 1. Entrá a `porlasramasonido.com/admin` con la contraseña.
-2. **Funciones:** cargá las fechas (fecha, hora, disco y precio por butaca). La web muestra las próximas 4.
+2. **Funciones:** cargá las fechas (fecha, hora, disco y precio por butaca). La web muestra las próximas 8.
 3. **Fotos:** subí las fotos reales de la sala (las placas grises desaparecen solas).
 4. **Precios y ajustes:** revisá el alias de pago, la dirección, el WhatsApp y creá códigos de descuento.
 
@@ -82,11 +82,15 @@ Valores con los que arranca la base (todos se cambian desde el panel):
 2. Tiene **30 minutos** para mandar el comprobante por WhatsApp (el mensaje ya sale armado). Mientras tanto el lugar queda tomado.
 3. En **/admin → Reservas** tocás **Confirmar pago**. Si no confirmás en 30 minutos, el lugar se libera solo y la reserva pasa a "Vencidas" (todavía la podés confirmar si el lugar sigue libre).
 4. Desde la reserva confirmada: **Avisar confirmación**, **Recordar saldo** y **Saldo recibido** (sesiones personalizadas).
-5. En **Listas por sesión** descargás el CSV de cada función o sesión (abre en Excel o Google Sheets).
+5. En **Lista del evento** elegís la función o sesión y ves nombres, teléfonos y butacas:
+   - **Casilla:** la tildás cuando llega cada reserva. Queda guardada y se ve igual en todos los celulares con el panel abierto.
+   - **No llegó · Escribir:** abre WhatsApp con el mensaje para esa persona.
+   - **Avisar a todos:** para el día anterior. WhatsApp solo permite abrir un chat por vez, así que el panel te va pasando de una reserva a la siguiente y lleva la cuenta.
+   - **Descargar PNG / Compartir lista:** la lista como imagen vertical para el celular.
 
 ### Ticket y mensaje de confirmación
 - En cada reserva confirmada: **Descargar ticket** (PNG vertical para el celular) y **Enviar confirmación** (abre WhatsApp con el mensaje ya armado; adjuntás el ticket). Desde el celular aparece además **Compartir ticket**, que manda la imagen y el mensaje juntos.
-- El texto del mensaje se edita en **Precios y ajustes → Mensaje de confirmación**, con palabras como `{nombre}`, `{codigo}`, `{fecha}` que se reemplazan solas.
+- El texto del mensaje se edita en la pestaña **Mensajes** (confirmación, un día antes y no llegó), con palabras como `{nombre}`, `{codigo}`, `{fecha}` que se reemplazan solas.
 
 ### Acceso directo al panel en el celular
 Abrí `porlasramasonido.com/admin` en Chrome → menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**). Se crea el acceso **Panel MI** que abre directo el panel. Si ya tenías uno viejo que abría la web, borralo y crealo de nuevo.
@@ -99,7 +103,7 @@ Están en `public/js/core.js`, en el bloque `R` del principio:
 |---|---|
 | Anticipación mínima de la sesión personalizada | 2 días |
 | Horario de inicio de la sesión personalizada | 14:00 a 22:30, cada 30 min |
-| Funciones visibles | 4 |
+| Funciones visibles | 8 |
 | Seña de la sesión personalizada | 50% |
 | Saldo | hasta 24 h antes |
 | Butacas | 9 |
@@ -122,4 +126,4 @@ porlasramasonido/
 
 ## Copias de seguridad
 
-Los datos quedan en Netlify aunque vuelvas a publicar el sitio. Para tener una copia, descargá las listas CSV desde el panel cada tanto.
+Los datos quedan en Netlify aunque vuelvas a publicar el sitio. Para tener una copia de los asistentes, descargá las listas PNG desde el panel.

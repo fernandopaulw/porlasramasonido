@@ -9,11 +9,21 @@ export const R = {
   FIRST: 14 * 60,       // primera hora de inicio: 14:00
   LAST: 22 * 60 + 30,   // última hora de inicio: 22:30
   STEP: 30,             // los horarios van cada 30 minutos
-  VISIBLE: 4,           // funciones programadas visibles
+  VISIBLE: 8,           // funciones programadas visibles
   LIMIT_H: 24,          // el saldo se paga hasta 24 h antes
   DEPOSIT: 0.5,         // seña del 50%
   SEATS: 9,
   HOLD_MIN: 30          // minutos para mandar el comprobante
+};
+
+/* Link de Google Maps del lugar (se usa en {mapa}) */
+export const MAPS_URL = 'https://maps.app.goo.gl/KDVniMYcVMsGBTkE8';
+
+/* Textos originales de los mensajes. Se editan desde /admin → Mensajes. */
+export const DEFAULT_MSGS = {
+  confirmMsg: 'Hola {nombre}! Recibimos tu pago y tu reserva de Música Inmersiva está confirmada.\nCódigo: {codigo}\nDisco: {disco} · {artista}\nFecha: {fecha} · {hora} hs\n{butacas}\nLugar: {direccion}\n{saldo}\nTe mando tu ticket: presentalo al ingresar. ¡Te esperamos!',
+  infoMsg: 'Hola {nombre}! Se acerca tu sesión de Música Inmersiva y te pasamos la info para que llegues sin apuro.\n\nFecha: {fecha} · {hora} hs\nDisco: {disco} · {artista} ({duracion} min)\n{butacas}\nLugar: SUM de La Cabaña de los Muñecos, {direccion}\nCómo llegar: {mapa}\n\nRecepción: te pedimos llegar 15 minutos antes. Mostrá tu ticket al ingresar (código {codigo}).\nEl disco se escucha entero, sin interrupciones y en oscuridad total. Te vamos a pedir que dejes el celular en silencio y con la pantalla apagada.\n{saldo}\n\nCualquier duda escribinos por acá. ¡Te esperamos!',
+  lateMsg: 'Hola {nombre}! Te escribimos de Música Inmersiva. Tu sesión de {disco} es hoy a las {hora} hs y todavía no te vimos llegar. ¿Estás en camino? Avisanos por acá, por favor.\nLugar: SUM de La Cabaña de los Muñecos, {direccion}\nCómo llegar: {mapa}'
 };
 export const SEAT_IDS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
 

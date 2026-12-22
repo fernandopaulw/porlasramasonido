@@ -334,3 +334,25 @@ textarea.csv{width:100%;min-height:260px;padding:.8rem;background:var(--field);b
 .ig-foot{display:inline-flex;align-items:center;gap:.45rem}
 .ig-foot svg{width:18px;height:18px}
 .loading{padding:2rem 0;color:var(--mute)}
+
+/* lista del evento */
+.ls-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-top:.4rem}
+.ls-head h3{margin:0;font:900 1.4rem/1.05 var(--f-display);font-stretch:118%;text-transform:uppercase;overflow-wrap:anywhere}
+.ls-count{text-align:right;flex:none}.ls-count b{font:900 2.2rem/1 var(--f-display);font-stretch:118%;color:var(--teal-hi)}.ls-count b span{color:var(--dim);font-size:1.3rem}
+.ls-count small{display:block;color:var(--mute);font-size:.78rem}
+.ls-tools{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem}
+.ls{margin-top:1rem;border-top:1px solid var(--line)}
+.ls-row{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) 210px;gap:.6rem 1rem;align-items:center;padding:.8rem .4rem;border-bottom:1px solid var(--line)}
+.ls-row.in{background:rgba(47,156,140,.09)}
+.ls-chk{display:grid;place-items:center;width:52px;height:52px;cursor:pointer}
+.ls-chk input{width:32px;height:32px;margin:0;accent-color:var(--teal);cursor:pointer}
+.ls-who b{display:block;font-size:1.05rem;line-height:1.3;overflow-wrap:anywhere}
+.ls-who a{color:var(--teal-hi);text-decoration:none;font:600 .88rem var(--f-mono)}
+.ls-who small,.ls-act small{display:block;color:var(--mute);font-size:.78rem}.ls-who em{color:var(--warn);font-style:normal}
+.ls-seats{display:flex;flex-wrap:wrap;gap:.3rem;font-size:.85rem;color:var(--mute)}
+.ls-seats i{padding:.25rem .5rem;border-radius:4px;background:var(--blue);color:#fff;font:700 .85rem var(--f-mono)}
+.ls-act{display:grid;justify-items:end;gap:.3rem;text-align:right}
+.lrow.inf{grid-template-columns:minmax(0,1fr) auto}
+#lsBox pre.msg{font:500 .86rem/1.55 var(--f-body)}
+@media(max-width:700px){.ls-row{grid-template-columns:auto minmax(0,1fr) auto;padding:.8rem 0}.ls-seats{max-width:104px;justify-content:flex-end;text-align:right}.ls-act{grid-column:2/-1;justify-items:start;text-align:left}}
+.lrow.inf .ra{align-items:center}

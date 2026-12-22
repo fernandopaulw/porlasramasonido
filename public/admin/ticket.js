@@ -143,3 +143,55 @@ export function drawTicket(canvas, d, img) {
   if (img.logo) { const lh = lw * img.logo.height / img.logo.width; ctx.drawImage(img.logo, W - P - lw + 18, cut + (stubH - lh) / 2, lw, lh); }
   return canvas;
 }
+
+/* ================= lista de la sesión en PNG (1080 de ancho, alto según la cantidad de reservas) =================
+   d: { kind, title, artist, date, time, reservas, people, arrived, printed, rows:[{ name, phone, seats:[], people, code, due, arrived }] } */
+export function drawList(canvas, d, img) {
+  const W = 1080, P = 60, HEAD = 640, ROW = 158, FOOT = 190;
+  canvas.width = W; canvas.height = Math.max(1920, HEAD + d.rows.length * ROW + FOOT);
+  const H = canvas.height, ctx = canvas.getContext('2d');
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  if (img.bits) { ctx.globalAlpha = .28; cover(ctx, img.bits, 0, 0, W, H, .5, 1); ctx.globalAlpha = 1; }
+  ctx.fillStyle = 'rgba(2,6,13,.55)'; ctx.fillRect(0, 0, W, H);
+
+  if (img.title) { const tw = 520, th = tw * img.title.height / img.title.width; ctx.drawImage(img.title, P - 4, 56, tw, th); }
+  if (img.logo) { const lw = 210, lh = lw * img.logo.height / img.logo.width; ctx.drawImage(img.logo, W - P - lw + 14, 44, lw, lh); }
+
+  let y = 282;
+  label(ctx, d.kind === 'fixed' ? 'Lista de ingreso · Función' : 'Lista de ingreso · Sesión privada', P, y, C.teal);
+  y += 74; const ts = fitSize(ctx, d.title.toUpperCase(), W - P * 2, 60, 34, 900, F.d, 'expanded');
+  font(ctx, ts, 900, F.d, 'expanded'); ctx.fillStyle = C.ink; ctx.fillText(wrap(ctx, d.title.toUpperCase(), W - P * 2, 1)[0], P, y);
+  y += 46; font(ctx, 32, 600, F.b); ctx.fillStyle = C.mute; ctx.fillText(d.artist, P, y);
+  y += 74; const dt = `${d.date} · ${d.time} HS`.toUpperCase(), ds = fitSize(ctx, dt, W - P * 2, 46, 28, 900, F.d, 'expanded');
+  font(ctx, ds, 900, F.d, 'expanded'); ctx.fillStyle = C.ink; ctx.fillText(dt, P, y);
+  y += 58; font(ctx, 30, 700, F.b); ctx.fillStyle = C.teal;
+  ctx.fillText(`${d.reservas} ${d.reservas === 1 ? 'reserva' : 'reservas'}  ·  ${d.people} ${d.people === 1 ? 'persona' : 'personas'}  ·  ${d.arrived} de ${d.reservas} ${d.arrived === 1 ? 'llegó' : 'llegaron'}`, P, y);
+
+  d.rows.forEach((r, i) => {
+    const t = HEAD + i * ROW, mid = t + ROW / 2;
+    ctx.fillStyle = C.line; ctx.fillRect(P, t, W - P * 2, 2);
+    // casilla
+    rr(ctx, P, mid - 32, 64, 64, 12); ctx.fillStyle = r.arrived ? C.tealDk : C.panel; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = r.arrived ? C.teal : '#4a5d80'; ctx.stroke();
+    if (r.arrived) { ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(P + 16, mid + 2); ctx.lineTo(P + 28, mid + 15); ctx.lineTo(P + 49, mid - 13); ctx.stroke(); }
+    // butacas, a la derecha (de a 3 por renglón)
+    const SW = 78, SH = 52, SG = 8, X0 = W - P - (SW * 3 + SG * 2);
+    if (r.seats.length) {
+      const lines = Math.ceil(r.seats.length / 3), k = lines > 2 ? .84 : 1, sh = SH * k, top = mid - (lines * sh + (lines - 1) * SG * k) / 2;
+      r.seats.forEach((s, j) => {
+        const n = Math.floor(j / 3), inRow = Math.min(3, r.seats.length - n * 3), sx = W - P - inRow * SW - (inRow - 1) * SG + (j % 3) * (SW + SG), sy = top + n * (sh + SG * k);
+        rr(ctx, sx, sy, SW, sh, 10); ctx.fillStyle = C.blue; ctx.fill();
+        font(ctx, 32 * k, 800, F.m); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(s, sx + SW / 2, sy + sh / 2 + 11 * k);
+      });
+    } else { font(ctx, 28, 700, F.b); ctx.fillStyle = C.ink; ctx.textAlign = 'right'; ctx.fillText('Sala completa', W - P, mid - 4); ctx.fillStyle = C.mute; ctx.fillText(`${r.people} pers.`, W - P, mid + 34); }
+    ctx.textAlign = 'left';
+    // nombre, teléfono, código
+    const x = P + 92, mw = X0 - x - 20;
+    font(ctx, 38, 700, F.b); ctx.fillStyle = C.ink; ctx.fillText(wrap(ctx, r.name, mw, 1)[0], x, mid - 24);
+    font(ctx, 31, 600, F.m); ctx.fillStyle = C.teal; ctx.fillText(wrap(ctx, r.phone, mw, 1)[0], x, mid + 18);
+    font(ctx, 25, 600, F.b); ctx.fillStyle = r.due ? C.warn : C.mute; ctx.fillText(r.due ? `${r.code}  ·  Debe ${r.due}` : r.code, x, mid + 56);
+  });
+  const end = HEAD + d.rows.length * ROW; ctx.fillStyle = C.line; ctx.fillRect(P, end, W - P * 2, 2);
+  font(ctx, 24, 500, F.b); ctx.fillStyle = C.dim; ctx.fillText(`Lista generada el ${d.printed}`, P, H - 64);
+  return canvas;
+}
