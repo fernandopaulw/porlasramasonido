@@ -356,3 +356,36 @@ textarea.csv{width:100%;min-height:260px;padding:.8rem;background:var(--field);b
 #lsBox pre.msg{font:500 .86rem/1.55 var(--f-body)}
 @media(max-width:700px){.ls-row{grid-template-columns:auto minmax(0,1fr) auto;padding:.8rem 0}.ls-seats{max-width:104px;justify-content:flex-end;text-align:right}.ls-act{grid-column:2/-1;justify-items:start;text-align:left}}
 .lrow.inf .ra{align-items:center}
+
+/* panel en celular y tablet: las filas pasan a tarjetas de dos columnas */
+.mf{display:contents}.mf>span,.mo{display:none}
+@media(max-width:940px){
+  .adm .scroll-x{overflow:visible}.adm .scroll-x>.in{min-width:0}
+  .arow.head{display:none}
+  .grid-ev,.grid-al{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem .7rem;align-items:end}
+  .grid-ev>.full,.grid-al>.full,.addbar>.btn{grid-column:1/-1}
+  .addbar>span:empty{display:none}
+  .addbar.grid-al .chk{grid-column:1/-1}
+  .addbar .btn{min-height:48px}
+  .arow{padding:1rem;margin-bottom:.8rem;border:1px solid var(--line);background:var(--field)}
+  .arow input:not([type=checkbox]),.arow select{min-height:46px;font-size:1rem}
+  .mf{display:grid;gap:.35rem;min-width:0}.mo{display:inline}
+  .mf>span{display:block;font:600 .64rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+  .arow .sold,.arow .chk{align-self:center}
+  .arow>.btn{justify-self:end;align-self:center}
+  .grid-ev input,.grid-al input,.grid-ev select{min-width:0}
+  .chk{min-height:44px}.chk input{width:24px;height:24px;flex:none}
+  .rrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:1rem;margin-bottom:.8rem;border:1px solid var(--line);background:var(--field)}
+  .rrow .ra{grid-column:1/-1;justify-content:flex-start}
+  .crow{grid-template-columns:minmax(0,1fr) auto;gap:.6rem 1rem;padding:.8rem}
+}
+@media(max-width:640px){
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;border-bottom:0}
+  .tab{min-height:46px;padding:.5rem .4rem;border:1px solid var(--line);border-radius:3px;font-size:.68rem;letter-spacing:.06em}
+  .tab[aria-selected=true]{border-color:var(--teal-hi);background:rgba(47,156,140,.14)}
+  .adm-top .btn{padding:.7rem .75rem;letter-spacing:.06em}
+}
+.addbar{margin-top:1rem}
+.addbar input:not([type=checkbox]),.addbar select{min-width:0;padding:.5rem .6rem}
+@media(max-width:940px){.grid-ev{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(max-width:940px){.arow.grid-ev>.btn{grid-column:1/-1}}
