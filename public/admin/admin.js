@@ -1,6 +1,6 @@
 import {
   R, pad, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, dmy, longDate, whenTxt, money, monthTitle,
-  F_MON, F_WK, F_DAY, cap, MAPS_URL, DEFAULT_MSGS,
+  F_MON, F_WK, F_DAY, cap, placeLine, DEFAULT_MSGS,
   validCode, depositOf, resStart, balance, firstPay, limitOf, expired, active, payState, albumOf, evStart, buildCtx, takenSet
 } from '/js/core.js';
 import { drawTicket, drawList, loadTicketFonts } from '/admin/ticket.js';
@@ -30,10 +30,11 @@ const byStart = (a, b) => evStart(a) - evStart(b);
 function take(data) { if (data && data.db) D = data.db; }
 async function reload() { take(await api('db')); }
 async function save(section, value, ok = 'Guardado') {
-  if (busy) return; busy = true; mark('Guardando…');
-  try { take(await api('config', { method: 'PUT', body: JSON.stringify({ section, value }) })); toast(ok); }
+  if (busy) return false; let done = false; busy = true; mark('Guardando…');
+  try { take(await api('config', { method: 'PUT', body: JSON.stringify({ section, value }) })); done = true; if (section === 'settings' && 'placeTitle' in value) placeDraft = null; toast(ok); }
   catch (e) { toast(e.message); try { await reload(); } catch {} }
   finally { busy = false; mark(''); renderTab(); }
+  return done;
 }
 function mark(t) { const el = $('#saving'); if (el) el.textContent = t; }
 
@@ -52,7 +53,7 @@ function gate(msg = '') {
 function logout() { KEY = ''; try { sessionStorage.removeItem(KEYNAME); } catch {} }
 
 /* ================= estructura ================= */
-const TABS = [['res', 'Reservas'], ['lis', 'Lista del evento'], ['msg', 'Mensajes'], ['fun', 'Funciones'], ['alb', 'Discos'], ['cal', 'Calendario'], ['fot', 'Fotos'], ['set', 'Precios y ajustes']];
+const TABS = [['res', 'Reservas'], ['lis', 'Lista del evento'], ['msg', 'Mensajes'], ['fun', 'Funciones'], ['alb', 'Discos'], ['cal', 'Calendario'], ['fot', 'Fotos'], ['don', 'Dónde'], ['set', 'Precios y ajustes']];
 function renderAdmin() {
   const pend = D.res.filter(r => r.status === 'pendiente' && !expired(r)).length, inf = toInform();
   $('#admBox').innerHTML = `<div class="adm-top"><div><div class="eyebrow">Música Inmersiva · Panel</div><h2>Administración</h2></div>
@@ -74,7 +75,7 @@ function waNum(phone) {
 }
 
 /* ================= reservas ================= */
-const VARS = [['nombre', 'Nombre del cliente'], ['codigo', 'Código de reserva'], ['disco', 'Nombre del disco'], ['artista', 'Artista'], ['fecha', 'Ej: Sábado 10 de enero'], ['hora', 'Ej: 21:30'], ['butacas', 'Butacas o “Sala completa · N personas”'], ['personas', 'Cantidad de personas'], ['total', 'Total de la reserva'], ['saldo', 'Saldo y hasta cuándo (vacío si ya pagó todo)'], ['direccion', 'Dirección del lugar'], ['mapa', 'Link de Google Maps'], ['duracion', 'Duración del disco en minutos']];
+const VARS = [['nombre', 'Nombre del cliente'], ['codigo', 'Código de reserva'], ['disco', 'Nombre del disco'], ['artista', 'Artista'], ['fecha', 'Ej: Sábado 10 de enero'], ['hora', 'Ej: 21:30'], ['butacas', 'Butacas o “Sala completa · N personas”'], ['personas', 'Cantidad de personas'], ['total', 'Total de la reserva'], ['saldo', 'Saldo y hasta cuándo (vacío si ya pagó todo)'], ['lugar', 'Nombre corto del lugar'], ['direccion', 'Dirección del lugar'], ['mapa', 'Link de Google Maps'], ['duracion', 'Duración del disco en minutos']];
 function fillMsg(tpl, r) {
   const a = album(r.albumId), b = balance(r);
   const v = {
@@ -82,7 +83,7 @@ function fillMsg(tpl, r) {
     butacas: r.kind === 'fixed' ? (r.seats.length === 1 ? 'Butaca: ' : 'Butacas: ') + r.seats.join(', ') : `Sala completa · ${r.people} ${r.people === 1 ? 'persona' : 'personas'}`,
     personas: String(r.people), total: money(r.total),
     saldo: b <= 0 ? '' : Date.now() < +limitOf(r) ? `Saldo: ${money(b)}, se paga hasta el ${whenTxt(limitOf(r)).toLowerCase()} a ${D.settings.payLink}` : `Saldo pendiente: ${money(b)}, a transferir a ${D.settings.payLink}`,
-    direccion: D.settings.address, mapa: MAPS_URL, duracion: String(a.dur || '')
+    direccion: D.settings.address, mapa: D.settings.mapsUrl, lugar: D.settings.placeShort, duracion: String(a.dur || '')
   };
   // cada línea con una palabra entre llaves que queda vacía (o solo con su etiqueta, ej. "Saldo: ") se borra
   return String(tpl || '').split('\n').map(line => {
@@ -112,7 +113,7 @@ function ticketData(r) {
     weekday: cap(F_WK.format(s)), day: F_DAY.format(s), month: F_MON.format(s).replace('.', ''), time: r.time,
     seats: r.seats, people: r.people, name: r.name, totalTxt: money(r.total), disc: r.disc,
     balance: b, balanceTxt: money(b), balanceUntil: `${F_WK.format(lim).slice(0, 3)} ${dmy(lim).slice(0, 5)} ${hm(lim)}`,
-    address: 'SUM de La Cabaña de los Muñecos · ' + D.settings.address
+    address: placeLine(D.settings)
   };
 }
 async function ticketBlob(r) {
@@ -269,16 +270,34 @@ function resizeImage(file) {
   return new Promise((ok, ko) => {
     const url = URL.createObjectURL(file), im = new Image();
     im.onerror = () => { URL.revokeObjectURL(url); ko(); };
-    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : ko(), 'image/jpeg', 0.84); };
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : ko(), 'image/jpeg', 0.84); };
     im.src = url;
   });
 }
+const listOf = el => el.closest('[data-list]').getAttribute('data-list'); // 'photos' (la sala) o 'placePhotos' (dónde)
+const photoCards = list => `<div class="pgrid" data-list="${list}" style="margin-top:1rem">${D[list].map((p, i, L) => `<div class="pcard">${shotHTML(p)}<input type="text" data-pcap="${p.id}" value="${esc(p.cap)}" aria-label="Texto de la foto" maxlength="${list === 'photos' ? 80 : 160}"><div class="row"><label class="btn sm filebtn">${p.src ? 'Reemplazar' : 'Subir foto'}<input type="file" accept="image/*" data-photo="${p.id}"></label><button class="btn ghost sm" data-pmove="${p.id}" data-dir="-1" type="button"${i ? '' : ' disabled'} aria-label="Mover antes">←</button><button class="btn ghost sm" data-pmove="${p.id}" data-dir="1" type="button"${i < L.length - 1 ? '' : ' disabled'} aria-label="Mover después">→</button><button class="btn ghost sm" data-pdel="${p.id}" type="button">Quitar</button></div></div>`).join('')}
+     <label class="pcard filebtn" style="place-items:center;min-height:200px;cursor:pointer;text-align:center"><span class="lbl">+ Agregar foto</span><input type="file" accept="image/*" data-photo="new"></label></div>`;
+
+/* ================= dónde ================= */
+let placeDraft = null; // lo escrito y todavía no guardado
+const PLACE_F = { pTitle: 'placeTitle', pText: 'placeText', pShort: 'placeShort', pAddr: 'address', pMaps: 'mapsUrl' };
+function renderPlace(b) {
+  const v = { ...D.settings, ...placeDraft };
+  b.innerHTML = `<p class="note" style="margin:0 0 1.2rem">Es la sección Dónde de la web. La dirección y el mapa también cambian en el pie de la página, los tickets y los mensajes.</p>
+   <div class="sg"><div><div class="fld"><label for="pTitle">Título</label><input type="text" id="pTitle" maxlength="80" value="${esc(v.placeTitle)}"></div>
+     <div class="fld"><label for="pText">Descripción</label><textarea class="csv tmpl" id="pText" maxlength="2000" spellcheck="true">${esc(v.placeText)}</textarea></div></div>
+    <div><div class="fld"><label for="pShort">Nombre corto del lugar</label><input type="text" id="pShort" maxlength="80" value="${esc(v.placeShort)}"><span class="note" style="margin:0">Va delante de la dirección en la web y el ticket.</span></div>
+     <div class="fld"><label for="pAddr">Dirección</label><input type="text" id="pAddr" maxlength="160" value="${esc(v.address)}"></div>
+     <div class="fld"><label for="pMaps">Link de Google Maps</label><input type="text" id="pMaps" inputmode="url" value="${esc(v.mapsUrl)}"><span class="note" style="margin:0">En Google Maps: buscá el lugar, tocá Compartir y copiá el link. ${D.settings.mapsUrl ? `<a href="${esc(D.settings.mapsUrl)}" target="_blank" rel="noopener">Probar el guardado</a>` : 'Si queda vacío, el botón no se muestra.'}</span></div></div></div>
+   <div class="acts" style="margin-top:.2rem"><button class="btn" data-act="placeSave" type="button">Guardar cambios</button><span class="hint" id="pDirty" style="align-self:center"${placeDraft ? '' : ' hidden'}>Hay cambios sin guardar.</span></div>
+   <div class="lbl" style="margin:2rem 0 .3rem">Fotos del lugar</div><p class="note" style="margin:0">Se muestran al lado de la descripción. El mapa de ingreso es una de ellas. Los cambios en las fotos se guardan solos.</p>${photoCards('placePhotos')}`;
+}
 async function photoUpload(input) {
-  const f = input.files && input.files[0], id = input.getAttribute('data-photo'); if (!f) return;
+  const f = input.files && input.files[0], id = input.getAttribute('data-photo'), set = listOf(input); if (!f) return;
   if (!/^image\//.test(f.type)) { toast('Elegí un archivo de imagen (JPG, PNG o WebP).'); return; }
   let blob; try { blob = await resizeImage(f); } catch { toast('No pudimos leer esa imagen.'); return; }
   if (busy) return; busy = true; mark('Subiendo foto…');
-  try { take(await api('foto?id=' + encodeURIComponent(id === 'new' ? '' : id), { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } })); toast(id === 'new' ? 'Foto agregada' : 'Foto reemplazada'); }
+  try { take(await api('foto?set=' + set + '&id=' + encodeURIComponent(id === 'new' ? '' : id), { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } })); toast(id === 'new' ? 'Foto agregada' : 'Foto reemplazada'); }
   catch (e) { toast(e.message); }
   finally { busy = false; mark(''); renderTab(); }
 }
@@ -294,6 +313,7 @@ function renderTab() {
       (grp.map(([t, L]) => L.length ? `<div class="lbl" style="margin:1.4rem 0 .2rem">${t} · ${L.length}</div><div class="scroll-x"><div class="in">${L.sort((x, y) => resStart(x) - resStart(y)).map(resRow).join('')}</div></div>` : '').join('') || '<p class="empty">Todavía no hay reservas próximas.</p>');
   } else if (tab === 'lis') renderList(b);
   else if (tab === 'msg') renderMsgs(b);
+  else if (tab === 'don') renderPlace(b);
   else if (tab === 'fun') {
     const evs = D.events.slice().sort(byStart);
     b.innerHTML = `<p class="note" style="margin-top:0">La web muestra las próximas ${R.VISIBLE} funciones y oculta sola las que ya pasaron. Podés cargar más hacia adelante.</p>
@@ -312,8 +332,7 @@ function renderTab() {
     renderCal();
   } else if (tab === 'fot') {
     b.innerHTML = `<p class="note" style="margin-top:0">Estas fotos se muestran en la sección La sala. Podés agregar, reemplazar, quitar y cambiar el orden. Se achican solas a 1600 px antes de subir.</p>
-     <div class="pgrid" style="margin-top:1rem">${D.photos.map((p, i) => `<div class="pcard">${shotHTML(p)}<input type="text" data-pcap="${p.id}" value="${esc(p.cap)}" aria-label="Texto de la foto" maxlength="80"><div class="row"><label class="btn sm filebtn">${p.src ? 'Reemplazar' : 'Subir foto'}<input type="file" accept="image/*" data-photo="${p.id}"></label><button class="btn ghost sm" data-pmove="${p.id}" data-dir="-1" type="button"${i ? '' : ' disabled'} aria-label="Mover antes">←</button><button class="btn ghost sm" data-pmove="${p.id}" data-dir="1" type="button"${i < D.photos.length - 1 ? '' : ' disabled'} aria-label="Mover después">→</button><button class="btn ghost sm" data-pdel="${p.id}" type="button">Quitar</button></div></div>`).join('')}
-     <label class="pcard filebtn" style="place-items:center;min-height:200px;cursor:pointer;text-align:center"><span class="lbl">+ Agregar foto</span><input type="file" accept="image/*" data-photo="new"></label></div>`;
+     ${photoCards('photos')}`;
   } else {
     b.innerHTML = `<div class="sg"><div>
      <div class="fld"><label for="sPay">Link o alias de pago</label><input type="text" id="sPay" data-set="payLink" value="${esc(s.payLink)}"><span class="note" style="margin:0">Si empieza con https:// se muestra como botón. Si no, como alias para copiar.</span></div>
@@ -321,7 +340,6 @@ function renderTab() {
      <div class="fld"><label for="sSeat">Precio por butaca sugerido para funciones nuevas</label><input type="number" id="sSeat" data-set="priceSeat" min="0" step="500" value="${s.priceSeat}"><span class="note" style="margin:0">Cada función tiene su propio precio en la pestaña Funciones.</span></div>
      <div class="fld"><label for="sGap">Tiempo entre sesiones (min)</label><input type="number" id="sGap" data-set="gapMin" min="0" step="5" value="${s.gapMin}"><span class="note" style="margin:0">Se suma a la duración del disco para que no se pisen dos sesiones.</span></div>
      </div><div>
-     <div class="fld"><label for="sAddr">Dirección</label><input type="text" id="sAddr" data-set="address" value="${esc(s.address)}"></div>
      <div class="fld"><label for="sWa">WhatsApp que recibe los mensajes (solo números, con 54 y 9)</label><input type="text" id="sWa" data-set="phone" value="${esc(s.phone)}" inputmode="numeric"></div>
      <div class="fld"><label for="sWaShow">WhatsApp como se muestra</label><input type="text" id="sWaShow" data-set="phoneShow" value="${esc(s.phoneShow)}"></div>
      <div class="fld"><label for="sIg">Instagram</label><input type="text" id="sIg" data-set="instagram" value="${esc(s.instagram)}"></div>
@@ -356,6 +374,7 @@ document.addEventListener('click', e => {
   if ((n = c('[data-mk]'))) { const a = n.getAttribute('data-mk'), id = n.getAttribute('data-id'); setTimeout(() => setMark(a, id, true), 400); return; } // el link abre WhatsApp
   if ((n = c('[data-unmk]'))) { setMark(n.getAttribute('data-unmk'), n.getAttribute('data-id'), false); return; }
   if ((n = c('[data-lpng]'))) { listPng(n.getAttribute('data-lpng')); return; }
+  if ((n = c('[data-act=placeSave]'))) { const v = Object.fromEntries(Object.entries(PLACE_F).map(([id, k]) => [k, $('#' + id).value])); placeDraft = v; save('settings', v, 'Sección Dónde actualizada'); return; }
   if ((n = c('[data-act=infoAll]'))) { renderInfo(); $('#ovList').hidden = false; return; }
   if ((n = c('[data-mkey]'))) { const ta = $('#sMsg'); if (ta && ta.value !== D.settings[msgKey] && !n.dataset.sure) { n.dataset.sure = 1; toast('Hay cambios sin guardar. Guardalos, o tocá de nuevo para descartarlos.'); return; } msgKey = n.getAttribute('data-mkey'); renderTab(); return; }
   if ((n = c('[data-calnav]'))) { calM += +n.getAttribute('data-calnav'); if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(); return; }
@@ -366,8 +385,8 @@ document.addEventListener('click', e => {
     if (D.events.some(x => x.albumId === id && +evStart(x) > Date.now()) || D.res.some(r => r.albumId === id && active(r) && +resStart(r) > Date.now())) { toast('Ese disco está en una función o reserva próxima.'); return; }
     save('albums', D.albums.filter(x => x.id !== id), 'Disco quitado'); return;
   }
-  if ((n = c('[data-pdel]'))) { save('photos', D.photos.filter(p => p.id !== n.getAttribute('data-pdel')), 'Foto quitada'); return; }
-  if ((n = c('[data-pmove]'))) { const L = copyOf('photos'), i = L.findIndex(p => p.id === n.getAttribute('data-pmove')), j = i + +n.getAttribute('data-dir'); if (i > -1 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; save('photos', L, 'Orden guardado'); } return; }
+  if ((n = c('[data-pdel]'))) { const l = listOf(n); save(l, D[l].filter(p => p.id !== n.getAttribute('data-pdel')), 'Foto quitada'); return; }
+  if ((n = c('[data-pmove]'))) { const l = listOf(n), L = copyOf(l), i = L.findIndex(p => p.id === n.getAttribute('data-pmove')), j = i + +n.getAttribute('data-dir'); if (i > -1 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; save(l, L, 'Orden guardado'); } return; }
   if ((n = c('[data-cdel]'))) { save('codes', D.codes.filter(x => x.code !== n.getAttribute('data-cdel')), 'Código quitado'); return; }
   if ((n = c('[data-act]'))) {
     const a = n.getAttribute('data-act');
@@ -407,11 +426,14 @@ document.addEventListener('change', e => {
   else if (t.id === 'lisSel') { lisKey = t.value; renderTab(); }
   else if (t.id === 'sMsg') { /* se guarda con el botón */ }
   else if (t.hasAttribute('data-photo')) photoUpload(t);
-  else if (t.hasAttribute('data-pcap')) { const L = copyOf('photos'), p = L.find(x => x.id === t.getAttribute('data-pcap')); if (p) { p.cap = t.value.trim(); save('photos', L); } }
+  else if (t.hasAttribute('data-pcap')) { const l = listOf(t), L = copyOf(l), p = L.find(x => x.id === t.getAttribute('data-pcap')); if (p) { p.cap = t.value.trim(); save(l, L); } }
   else if (t.hasAttribute('data-cpct')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-cpct')); if (c) { c.pct = Math.min(100, Math.max(1, Math.round(Number(t.value) || 1))); save('codes', L); } }
   else if (t.hasAttribute('data-con')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-con')); if (c) { c.on = t.checked; save('codes', L, c.on ? 'Código activado' : 'Código desactivado'); } }
 });
-document.addEventListener('input', e => { if (e.target.id === 'sMsg') msgPreview(); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'sMsg') msgPreview();
+  if (PLACE_F[e.target.id]) { placeDraft = { ...placeDraft, [PLACE_F[e.target.id]]: e.target.value }; $('#pDirty').hidden = false; }
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ovList').hidden = true; });
 
 /* ================= arranque ================= */

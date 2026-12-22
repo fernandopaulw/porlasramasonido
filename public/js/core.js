@@ -16,14 +16,24 @@ export const R = {
   HOLD_MIN: 30          // minutos para mandar el comprobante
 };
 
-/* Link de Google Maps del lugar (se usa en {mapa}) */
-export const MAPS_URL = 'https://maps.app.goo.gl/KDVniMYcVMsGBTkE8';
+/* Sección Dónde: valores con los que arranca. Se editan desde /admin → Dónde. */
+export const DEFAULT_PLACE = {
+  placeTitle: 'La Cabaña de los Muñecos',
+  placeShort: 'SUM de La Cabaña de los Muñecos',
+  placeText: 'En el SUM (Salón de Usos Múltiples) de La Cabaña de los Muñecos, un espacio cultural interdisciplinario que tiene como misión ofrecer a la comunidad de Puerto Iguazú y sus visitantes un lugar de encuentro, y que busca promover el desarrollo de las artes escénicas y otras disciplinas.',
+  mapsUrl: 'https://maps.app.goo.gl/KDVniMYcVMsGBTkE8'
+};
+export const DEFAULT_PLACE_PHOTOS = [
+  { id: 'l1', cap: 'La Cabaña de los Muñecos, frente', src: '/inmersiva/img/la-cabana.jpg' },
+  { id: 'l2', cap: 'Mapa de ingreso. Desde el estacionamiento, seguí la línea punteada hasta el S.U.M.', src: '/inmersiva/img/mapa-ingreso.jpg' }
+];
+export const placeLine = s => [s.placeShort, s.address].filter(Boolean).join(' · ');
 
 /* Textos originales de los mensajes. Se editan desde /admin → Mensajes. */
 export const DEFAULT_MSGS = {
   confirmMsg: 'Hola {nombre}! Recibimos tu pago y tu reserva de Música Inmersiva está confirmada.\nCódigo: {codigo}\nDisco: {disco} · {artista}\nFecha: {fecha} · {hora} hs\n{butacas}\nLugar: {direccion}\n{saldo}\nTe mando tu ticket: presentalo al ingresar. ¡Te esperamos!',
-  infoMsg: 'Hola {nombre}! Se acerca tu sesión de Música Inmersiva y te pasamos la info para que llegues sin apuro.\n\nFecha: {fecha} · {hora} hs\nDisco: {disco} · {artista} ({duracion} min)\n{butacas}\nLugar: SUM de La Cabaña de los Muñecos, {direccion}\nCómo llegar: {mapa}\n\nRecepción: te pedimos llegar 15 minutos antes. Mostrá tu ticket al ingresar (código {codigo}).\nEl disco se escucha entero, sin interrupciones y en oscuridad total. Te vamos a pedir que dejes el celular en silencio y con la pantalla apagada.\n{saldo}\n\nCualquier duda escribinos por acá. ¡Te esperamos!',
-  lateMsg: 'Hola {nombre}! Te escribimos de Música Inmersiva. Tu sesión de {disco} es hoy a las {hora} hs y todavía no te vimos llegar. ¿Estás en camino? Avisanos por acá, por favor.\nLugar: SUM de La Cabaña de los Muñecos, {direccion}\nCómo llegar: {mapa}'
+  infoMsg: 'Hola {nombre}! Se acerca tu sesión de Música Inmersiva y te pasamos la info para que llegues sin apuro.\n\nFecha: {fecha} · {hora} hs\nDisco: {disco} · {artista} ({duracion} min)\n{butacas}\nLugar: {lugar}, {direccion}\nCómo llegar: {mapa}\n\nRecepción: te pedimos llegar 15 minutos antes. Mostrá tu ticket al ingresar (código {codigo}).\nEl disco se escucha entero, sin interrupciones y en oscuridad total. Te vamos a pedir que dejes el celular en silencio y con la pantalla apagada.\n{saldo}\n\nCualquier duda escribinos por acá. ¡Te esperamos!',
+  lateMsg: 'Hola {nombre}! Te escribimos de Música Inmersiva. Tu sesión de {disco} es hoy a las {hora} hs y todavía no te vimos llegar. ¿Estás en camino? Avisanos por acá, por favor.\nLugar: {lugar}, {direccion}\nCómo llegar: {mapa}'
 };
 export const SEAT_IDS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
 

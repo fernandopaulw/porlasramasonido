@@ -67,8 +67,9 @@ El cambio tarda entre unos minutos y 24 horas (a veces hasta 48). Cuando Netlify
 
 1. Entrá a `porlasramasonido.com/admin` con la contraseña.
 2. **Funciones:** cargá las fechas (fecha, hora, disco y precio por butaca). La web muestra las próximas 8.
-3. **Fotos:** subí las fotos reales de la sala (las placas grises desaparecen solas).
-4. **Precios y ajustes:** revisá el alias de pago, la dirección, el WhatsApp y creá códigos de descuento.
+3. **Dónde:** título, descripción, dirección, link de Google Maps y fotos del lugar.
+4. **Fotos:** subí las fotos reales de la sala (las placas grises desaparecen solas).
+5. **Precios y ajustes:** revisá el alias de pago, el WhatsApp y creá códigos de descuento.
 
 Valores con los que arranca la base (todos se cambian desde el panel):
 - Sesión personalizada (sala completa): **$90.000** · seña 50%

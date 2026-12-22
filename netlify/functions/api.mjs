@@ -4,7 +4,7 @@
 import { getStore } from '@netlify/blobs';
 import { createHash, timingSafeEqual, randomInt } from 'node:crypto';
 import {
-  R, SEAT_IDS, DEFAULT_MSGS, isIso, isTime, digits, validCode, withCode, todayIso, addDaysIso,
+  R, SEAT_IDS, DEFAULT_MSGS, DEFAULT_PLACE, DEFAULT_PLACE_PHOTOS, isIso, isTime, digits, validCode, withCode, todayIso, addDaysIso,
   buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet
 } from '../../public/js/core.js';
 
@@ -24,6 +24,7 @@ const DEFAULTS = {
     phone: '5493764245659',
     phoneShow: '+54 3764 245659',
     instagram: 'https://www.instagram.com/porlasramasonido',
+    ...DEFAULT_PLACE,
     ...DEFAULT_MSGS
   },
   albums: [
@@ -46,6 +47,7 @@ const DEFAULTS = {
     { id: 'p2', cap: 'Foto de la sala · butacas', ph: 'seats', src: '' },
     { id: 'p3', cap: 'Foto de la sala · fondo', ph: 'back', src: '' }
   ],
+  placePhotos: DEFAULT_PLACE_PHOTOS,
   res: []
 };
 
@@ -69,6 +71,9 @@ async function readDb() {
 function normalize(db) {
   db.settings = Object.assign({}, DEFAULTS.settings, db.settings || {});
   for (const k of ['albums', 'events', 'blocked', 'codes', 'photos', 'res']) if (!Array.isArray(db[k])) db[k] = [];
+  if (!Array.isArray(db.placePhotos)) db.placePhotos = structuredClone(DEFAULT_PLACE_PHOTOS);
+  // mensajes guardados antes de que el lugar fuera editable
+  for (const k of Object.keys(DEFAULT_MSGS)) db.settings[k] = String(db.settings[k]).replaceAll('SUM de La Cabaña de los Muñecos, {direccion}', '{lugar}, {direccion}');
   return db;
 }
 /* Lee, cambia y guarda. Si otra persona guardó en el medio, vuelve a intentar con los datos nuevos. */
@@ -102,12 +107,13 @@ function publicData(db) {
   const vis = visible(ctx, now);
   return {
     now,
-    settings: (({ priceRoom, gapMin, payLink, address, phone, phoneShow, instagram }) => ({ priceRoom, gapMin, payLink, address, phone, phoneShow, instagram }))(db.settings),
+    settings: (({ priceRoom, gapMin, payLink, address, phone, phoneShow, instagram, placeTitle, placeShort, placeText, mapsUrl }) => ({ priceRoom, gapMin, payLink, address, phone, phoneShow, instagram, placeTitle, placeShort, placeText, mapsUrl }))(db.settings),
     albums: db.albums,
     events: future,
     visibleIds: vis.map(e => e.id),
     blocked: db.blocked.filter(d => d >= today),
     photos: db.photos.map(({ id, cap, ph, src }) => ({ id, cap, ph, src })),
+    placePhotos: db.placePhotos.map(({ id, cap, src }) => ({ id, cap, src })),
     taken: Object.fromEntries(vis.map(e => [e.id, ctx.taken[e.id] || []])),
     customs: ctx.customs.filter(c => c.date >= addDaysIso(today, -1)).map(({ date, time, albumId }) => ({ date, time, albumId }))
   };
@@ -168,7 +174,15 @@ async function requireAdmin(req) {
 }
 const msgRule = k => v => String(v ?? '').trim() === '' ? DEFAULT_MSGS[k]
   : String(v).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, 1500);
+// acepta el link solo o el texto completo que copia Google Maps al compartir
+const mapsRule = v => {
+  v = String(v ?? '').trim(); if (!v) return '';
+  const m = v.match(/https:\/\/[^\s"'<>]+/i);
+  return m ? m[0].slice(0, 500) : bad('El link de Google Maps tiene que empezar con https://');
+};
 const SETTINGS_RULES = {
+  placeTitle: v => clean(v, 80) || DEFAULT_PLACE.placeTitle, placeShort: v => clean(v, 80),
+  placeText: v => String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 2000), mapsUrl: mapsRule,
   priceRoom: v => num(v), priceSeat: v => num(v), gapMin: v => num(v, 0, 240),
   payLink: v => clean(v, 300), address: v => clean(v, 160), phone: v => digits(v).slice(0, 20),
   phoneShow: v => clean(v, 40), instagram: v => clean(v, 200),
@@ -187,9 +201,9 @@ function sanitize(section, value, db) {
     case 'blocked': return [...new Set(arr.filter(isIso))].sort();
     case 'codes': return arr.slice(0, 200).map(c => ({ code: clean(c.code, 20).toUpperCase(), pct: num(c.pct, 1, 100), on: !!c.on })).filter(c => validCode(c.code))
       .filter((c, i, L) => L.findIndex(x => x.code === c.code) === i);
-    case 'photos': {
-      const known = new Map(db.photos.map(p => [p.id, p]));
-      return arr.filter(p => known.has(p.id)).map(p => ({ ...known.get(p.id), cap: clean(p.cap, 80) }));
+    case 'photos': case 'placePhotos': {
+      const known = new Map(db[section].map(p => [p.id, p]));
+      return arr.filter(p => known.has(p.id)).map(p => ({ ...known.get(p.id), cap: clean(p.cap, section === 'photos' ? 80 : 160) }));
     }
     default: bad('Sección desconocida.');
   }
@@ -212,7 +226,7 @@ async function admin(req, parts) {
         for (const [k, f] of Object.entries(SETTINGS_RULES)) if (k in (b.value || {})) db.settings[k] = f(b.value[k]);
         return [];
       }
-      const gone = b.section === 'photos' ? db.photos.filter(p => !(b.value || []).some(x => x.id === p.id)) : [];
+      const gone = ['photos', 'placePhotos'].includes(b.section) ? db[b.section].filter(p => !(b.value || []).some(x => x.id === p.id)) : [];
       db[b.section] = sanitize(b.section, b.value, db);
       // si cambia la fecha, la hora o el disco de una función, sus reservas quedan con los datos nuevos
       if (b.section === 'events') for (const r of db.res) {
@@ -254,7 +268,7 @@ async function admin(req, parts) {
     return json({ db, now: Date.now(), msg: out });
   }
   if (what === 'foto' && req.method === 'POST') {
-    const u = new URL(req.url), pid = clean(u.searchParams.get('id'), 20), type = req.headers.get('content-type') || '';
+    const u = new URL(req.url), pid = clean(u.searchParams.get('id'), 20), set = u.searchParams.get('set') === 'placePhotos' ? 'placePhotos' : 'photos', type = req.headers.get('content-type') || '';
     if (!/^image\/(jpeg|png|webp)$/.test(type)) bad('Subí una imagen JPG, PNG o WebP.');
     const buf = await req.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > 4.5 * 1024 * 1024) bad('La imagen tiene que pesar menos de 4,5 MB.');
@@ -262,9 +276,9 @@ async function admin(req, parts) {
     await store().set('foto/' + blob, buf, { metadata: { type } });
     let old = null;
     const { db } = await update(db => {
-      const p = db.photos.find(x => x.id === pid);
+      const p = db[set].find(x => x.id === pid);
       if (p) { old = p.blob; p.blob = blob; p.src = '/api/foto/' + blob; }
-      else db.photos.push({ id: newId('p'), cap: clean(u.searchParams.get('cap'), 80) || 'Foto de la sala', blob, src: '/api/foto/' + blob });
+      else db[set].push({ id: newId('p'), cap: clean(u.searchParams.get('cap'), 80) || (set === 'photos' ? 'Foto de la sala' : db.settings.placeTitle), blob, src: '/api/foto/' + blob });
     });
     if (old) await store().delete('foto/' + old);
     return json({ db, now: Date.now() });

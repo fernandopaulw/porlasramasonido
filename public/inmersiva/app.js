@@ -1,6 +1,6 @@
 import {
   R, SEAT_IDS, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, longDate, whenTxt, money, cap, monthTitle,
-  F_MON, F_WK, withCode, depositOf, limitOf, albumOf, evStart, slotsFor, customDayState, minIso
+  F_MON, F_WK, withCode, depositOf, limitOf, albumOf, evStart, slotsFor, customDayState, minIso, placeLine
 } from '/js/core.js';
 
 /* ================= utilidades ================= */
@@ -262,7 +262,15 @@ function renderAll() {
   const s = P.settings;
   renderEvents(); renderAlbums(); mountCustomCal(); renderSlots(); renderShots();
   $('#salaMap').innerHTML = roomSVG();
-  $('#fAddr').textContent = s.address; $('#dAddr').textContent = 'SUM de La Cabaña de los Muñecos · ' + s.address;
+  $('#fAddr').textContent = s.address; $('#dAddr').textContent = placeLine(s);
+  $('#dTitle').textContent = s.placeTitle;
+  $('#dText').innerHTML = s.placeText.split(/\n+/).filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join('');
+  [['#mapsBtn', '#mapsBtn'], ['#fMaps', '#fMapsP']].forEach(([a, box]) => { $(box).hidden = !s.mapsUrl; if (s.mapsUrl) $(a).href = s.mapsUrl; });
+  const pp = P.placePhotos.filter(p => p.src), pics = $('#dPics'), key = JSON.stringify(pp);
+  if (pics.dataset.k !== key) { // se redibuja solo si cambió algo
+    pics.dataset.k = key; pics.hidden = !pp.length; pics.className = 'pics' + (pp.length === 1 ? ' one' : pp.length > 2 ? ' many' : '');
+    pics.innerHTML = pp.map(p => `<figure><img src="${esc(p.src)}" alt="${esc(p.cap)}" loading="lazy">${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ''}</figure>`).join('');
+  }
   const fw = $('#fWa'); fw.textContent = s.phoneShow; fw.href = 'https://wa.me/' + s.phone;
   $('#waFloat').href = waLink('Hola! Tengo una consulta sobre Música Inmersiva.');
   if (s.instagram) { $('#igTop').href = s.instagram; $('#igFoot').href = s.instagram; }
