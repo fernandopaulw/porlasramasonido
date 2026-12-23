@@ -8,8 +8,6 @@ import {
   buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet, codeUsed
 } from '../../public/js/core.js';
 
-import { sendMail, bookingMail } from '../lib/mail.mjs';
-
 export const config = { path: '/api/*' };
 
 const DB_KEY = 'db';
@@ -26,7 +24,6 @@ const DEFAULTS = {
     phone: '5493764245659',
     phoneShow: '+54 3764 245659',
     instagram: 'https://www.instagram.com/porlasramasonido',
-    notifyMail: '',            // casilla que recibe un aviso por cada reserva
     ...DEFAULT_PLACE,
     ...DEFAULT_MSGS
   },
@@ -140,7 +137,7 @@ function publicRes(r, db) {
     created: r.created, firstPay: firstPay(r), settings: publicData(db).settings };
 }
 
-async function reservar(req, context) {
+async function reservar(req) {
   const b = await body(req);
   const name = clean(b.name, 80), phone = clean(b.phone, 30);
   if (name.length < 2) bad('Escribí tu nombre y apellido.');
@@ -175,10 +172,6 @@ async function reservar(req, context) {
     db.res.push(r);
     return r;
   });
-  if (db.settings.notifyMail) { // si el mail falla, la reserva queda hecha igual
-    const p = sendMail({ to: db.settings.notifyMail, ...bookingMail(out, db, new URL(req.url).origin) }).catch(console.error);
-    if (context && context.waitUntil) context.waitUntil(p); else await p;
-  }
   return json({ ok: true, reserva: publicRes(out, db) });
 }
 
@@ -198,13 +191,7 @@ const mapsRule = v => {
   const m = v.match(/https:\/\/[^\s"'<>]+/i);
   return m ? m[0].slice(0, 500) : bad('El link de Google Maps tiene que empezar con https://');
 };
-const mailRule = v => {
-  const L = String(v ?? '').split(/[,;\s]+/).filter(Boolean);
-  if (L.length > 3 || L.some(m => m.length > 120 || !/^[^@"'<>]+@[^@"'<>]+\.[a-z]{2,}$/i.test(m))) bad('Revisá el mail: no parece una dirección válida.');
-  return L.join(', ');
-};
 const SETTINGS_RULES = {
-  notifyMail: mailRule,
   placeTitle: v => clean(v, 80) || DEFAULT_PLACE.placeTitle, placeShort: v => clean(v, 80),
   placeText: v => String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 2000), mapsUrl: mapsRule,
   priceRoom: v => num(v), priceSeat: v => num(v), gapMin: v => num(v, 0, 240),
@@ -292,12 +279,6 @@ async function admin(req, parts) {
     });
     return json({ db, now: Date.now(), msg: out });
   }
-  if (what === 'mailtest' && req.method === 'POST') {
-    const to = mailRule((await body(req)).to);
-    if (!to) bad('Escribí primero el mail.');
-    const r = await sendMail({ to, subject: 'Prueba de avisos · Música Inmersiva', text: 'Funciona. A esta casilla va a llegar un aviso por cada reserva.', html: '<p style="font-family:Arial,sans-serif;font-size:16px">Funciona. A esta casilla va a llegar un aviso por cada reserva de Música Inmersiva.</p>' });
-    return r.ok ? json({ ok: true }) : fail(r.error, 502);
-  }
   if (what === 'foto' && req.method === 'POST') {
     const u = new URL(req.url), pid = clean(u.searchParams.get('id'), 20), set = u.searchParams.get('set') === 'placePhotos' ? 'placePhotos' : 'photos', type = req.headers.get('content-type') || '';
     if (!/^image\/(jpeg|png|webp)$/.test(type)) bad('Subí una imagen JPG, PNG o WebP.');
@@ -318,7 +299,7 @@ async function admin(req, parts) {
 }
 
 /* ---------- entrada ---------- */
-export default async (req, context) => {
+export default async (req) => {
   const parts = new URL(req.url).pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
   try {
     if (parts[0] === 'public' && req.method === 'GET') { const { db } = await readDb(); return json(publicData(db)); }
@@ -327,7 +308,7 @@ export default async (req, context) => {
       if (!c) return fail('Ese código no existe o ya no está activo.', 404);
       return json({ ok: true, code: c.code, pct: c.pct, left: checkCode(db, c, b.kind) });
     }
-    if (parts[0] === 'reservar' && req.method === 'POST') return await reservar(req, context);
+    if (parts[0] === 'reservar' && req.method === 'POST') return await reservar(req);
     if (parts[0] === 'foto' && parts[1] && req.method === 'GET') {
       const got = await store().getWithMetadata('foto/' + clean(parts[1], 20), { type: 'arrayBuffer' });
       if (!got) return new Response('No encontrada', { status: 404 });
