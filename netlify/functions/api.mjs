@@ -5,8 +5,10 @@ import { getStore } from '@netlify/blobs';
 import { createHash, timingSafeEqual, randomInt } from 'node:crypto';
 import {
   R, SEAT_IDS, DEFAULT_MSGS, DEFAULT_PLACE, DEFAULT_PLACE_PHOTOS, isIso, isTime, digits, validCode, withCode, todayIso, addDaysIso,
-  buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet
+  buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet, codeUsed
 } from '../../public/js/core.js';
+
+import { sendMail, bookingMail } from '../lib/mail.mjs';
 
 export const config = { path: '/api/*' };
 
@@ -24,6 +26,7 @@ const DEFAULTS = {
     phone: '5493764245659',
     phoneShow: '+54 3764 245659',
     instagram: 'https://www.instagram.com/porlasramasonido',
+    notifyMail: '',            // casilla que recibe un aviso por cada reserva
     ...DEFAULT_PLACE,
     ...DEFAULT_MSGS
   },
@@ -122,13 +125,22 @@ function findCode(db, v) {
   v = clean(v, 24).toUpperCase();
   return v ? db.codes.find(c => c.on && c.code === v) || null : null;
 }
+/* Revisa que el código sirva para ese tipo de reserva y que no haya llegado a su tope de personas */
+function checkCode(db, c, kind, people = 1) {
+  if (c.fun && kind === 'custom') bad('Ese código vale solo para las funciones programadas.');
+  if (!c.max) return null;
+  const left = Math.max(0, c.max - codeUsed(db, c.code));
+  if (!left) bad('Ese código ya llegó a su límite de uso.');
+  if (people > left) bad(left === 1 ? 'Con ese código queda lugar para 1 persona.' : `Con ese código queda lugar para ${left} personas.`);
+  return left;
+}
 function publicRes(r, db) {
   return { code: r.code, kind: r.kind, seats: r.seats, people: r.people, name: r.name, phone: r.phone, albumId: r.albumId,
     date: r.date, time: r.time, subtotal: r.subtotal, disc: r.disc, total: r.total, paid: r.paid, status: r.status,
     created: r.created, firstPay: firstPay(r), settings: publicData(db).settings };
 }
 
-async function reservar(req) {
+async function reservar(req, context) {
   const b = await body(req);
   const name = clean(b.name, 80), phone = clean(b.phone, 30);
   if (name.length < 2) bad('Escribí tu nombre y apellido.');
@@ -158,9 +170,15 @@ async function reservar(req) {
       const subtotal = db.settings.priceRoom;
       r = { ...base, kind: 'custom', seats: [], people: num(b.people, 1, R.SEATS), albumId: a.id, date: b.date, time: b.time, subtotal, total: withCode(subtotal, code) };
     } else bad('Tipo de reserva inválido.');
+    if (code) checkCode(db, code, r.kind, r.people);
+    if (r.total <= 0) { r.status = 'confirmada'; r.confirmedAt = now; } // invitado: no hay pago que esperar
     db.res.push(r);
     return r;
   });
+  if (db.settings.notifyMail) { // si el mail falla, la reserva queda hecha igual
+    const p = sendMail({ to: db.settings.notifyMail, ...bookingMail(out, db, new URL(req.url).origin) }).catch(console.error);
+    if (context && context.waitUntil) context.waitUntil(p); else await p;
+  }
   return json({ ok: true, reserva: publicRes(out, db) });
 }
 
@@ -180,7 +198,13 @@ const mapsRule = v => {
   const m = v.match(/https:\/\/[^\s"'<>]+/i);
   return m ? m[0].slice(0, 500) : bad('El link de Google Maps tiene que empezar con https://');
 };
+const mailRule = v => {
+  const L = String(v ?? '').split(/[,;\s]+/).filter(Boolean);
+  if (L.length > 3 || L.some(m => m.length > 120 || !/^[^@"'<>]+@[^@"'<>]+\.[a-z]{2,}$/i.test(m))) bad('Revisá el mail: no parece una dirección válida.');
+  return L.join(', ');
+};
 const SETTINGS_RULES = {
+  notifyMail: mailRule,
   placeTitle: v => clean(v, 80) || DEFAULT_PLACE.placeTitle, placeShort: v => clean(v, 80),
   placeText: v => String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 2000), mapsUrl: mapsRule,
   priceRoom: v => num(v), priceSeat: v => num(v), gapMin: v => num(v, 0, 240),
@@ -199,7 +223,7 @@ function sanitize(section, value, db) {
       return ev;
     }
     case 'blocked': return [...new Set(arr.filter(isIso))].sort();
-    case 'codes': return arr.slice(0, 200).map(c => ({ code: clean(c.code, 20).toUpperCase(), pct: num(c.pct, 1, 100), on: !!c.on })).filter(c => validCode(c.code))
+    case 'codes': return arr.slice(0, 200).map(c => ({ code: clean(c.code, 20).toUpperCase(), pct: num(c.pct, 1, 100), on: !!c.on, max: num(c.max, 0, 999) || null, fun: !!c.fun })).filter(c => validCode(c.code))
       .filter((c, i, L) => L.findIndex(x => x.code === c.code) === i);
     case 'photos': case 'placePhotos': {
       const known = new Map(db[section].map(p => [p.id, p]));
@@ -261,11 +285,18 @@ async function admin(req, parts) {
       if (b.action === 'restore') {
         if (r.status !== 'cancelada' && !expired(r, now)) bad('Esa reserva no está cancelada.');
         if (clashes(db, r)) bad('Ese lugar ya está ocupado por otra reserva.', 409);
+        if (r.total <= 0) { r.status = 'confirmada'; r.confirmedAt = now; r.arrivedAt = r.infoAt = r.lateAt = null; return 'Invitación restaurada y confirmada'; }
         r.status = 'pendiente'; r.paid = 0; r.created = now; r.arrivedAt = r.infoAt = r.lateAt = null; return 'Reserva restaurada como pendiente: tiene 30 minutos';
       }
       bad('Acción desconocida.');
     });
     return json({ db, now: Date.now(), msg: out });
+  }
+  if (what === 'mailtest' && req.method === 'POST') {
+    const to = mailRule((await body(req)).to);
+    if (!to) bad('Escribí primero el mail.');
+    const r = await sendMail({ to, subject: 'Prueba de avisos · Música Inmersiva', text: 'Funciona. A esta casilla va a llegar un aviso por cada reserva.', html: '<p style="font-family:Arial,sans-serif;font-size:16px">Funciona. A esta casilla va a llegar un aviso por cada reserva de Música Inmersiva.</p>' });
+    return r.ok ? json({ ok: true }) : fail(r.error, 502);
   }
   if (what === 'foto' && req.method === 'POST') {
     const u = new URL(req.url), pid = clean(u.searchParams.get('id'), 20), set = u.searchParams.get('set') === 'placePhotos' ? 'placePhotos' : 'photos', type = req.headers.get('content-type') || '';
@@ -287,15 +318,16 @@ async function admin(req, parts) {
 }
 
 /* ---------- entrada ---------- */
-export default async (req) => {
+export default async (req, context) => {
   const parts = new URL(req.url).pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
   try {
     if (parts[0] === 'public' && req.method === 'GET') { const { db } = await readDb(); return json(publicData(db)); }
     if (parts[0] === 'codigo' && req.method === 'POST') {
       const b = await body(req); const { db } = await readDb(); const c = findCode(db, b.code);
-      return c ? json({ ok: true, code: c.code, pct: c.pct }) : fail('Ese código no existe o ya no está activo.', 404);
+      if (!c) return fail('Ese código no existe o ya no está activo.', 404);
+      return json({ ok: true, code: c.code, pct: c.pct, left: checkCode(db, c, b.kind) });
     }
-    if (parts[0] === 'reservar' && req.method === 'POST') return await reservar(req);
+    if (parts[0] === 'reservar' && req.method === 'POST') return await reservar(req, context);
     if (parts[0] === 'foto' && parts[1] && req.method === 'GET') {
       const got = await store().getWithMetadata('foto/' + clean(parts[1], 20), { type: 'arrayBuffer' });
       if (!got) return new Response('No encontrada', { status: 404 });

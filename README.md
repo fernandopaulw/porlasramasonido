@@ -42,6 +42,18 @@ Para cambios futuros: entrás al archivo en GitHub, tocás el lápiz, editás y 
 
 Para cambiarla, editás esa variable y volvés a hacer **Trigger deploy**.
 
+### Avisos por mail de cada reserva (opcional)
+
+Los mails salen por **Resend**, un servicio con plan gratis.
+
+1. Creá una cuenta en <https://resend.com> **con el mismo mail donde querés recibir los avisos**. Sin verificar un dominio, Resend solo permite enviar a ese mail.
+2. En Resend: **API Keys → Create API Key**, con permiso **Sending access**. Copiá la clave: se muestra una sola vez.
+3. En Netlify agregá otra variable, igual que la contraseña. Key: `RESEND_API_KEY` · Value: la clave.
+4. **Deploys → Trigger deploy → Deploy site**.
+5. En `/admin → Precios y ajustes` escribí tu mail y tocá **Enviar prueba**.
+
+Para mandar los avisos a otro mail, verificá `porlasramasonido.com` en Resend y agregá en Netlify la variable `MAIL_FROM` con un remitente de ese dominio, por ejemplo `Música Inmersiva <avisos@porlasramasonido.com>`.
+
 ## 3. Conectar el dominio de Namecheap
 
 ### En Netlify
@@ -77,6 +89,9 @@ Valores con los que arranca la base (todos se cambian desde el panel):
 - Alias de pago: **porlasramas.bna**
 - Tiempo entre sesiones: **30 min**
 - 10 discos cargados
+
+### Códigos e invitaciones
+En **Precios y ajustes → Códigos de descuento** cada código tiene porcentaje, tope de personas (opcional) y si vale para todo o solo para funciones. Con **100%** es una invitación: la reserva se confirma sola y la persona ve y descarga su ticket al terminar. El botón **Preparar invitación** completa los datos: 100%, tope de 2 personas y solo funciones.
 
 ### Cómo funciona una reserva
 1. La persona reserva y ve el alias y el monto.
@@ -117,6 +132,7 @@ porlasramasonido/
 ├── netlify.toml               configuración de Netlify
 ├── package.json               dependencia: @netlify/blobs
 ├── netlify/functions/api.mjs  servidor: reservas, panel, fotos (/api/...)
+├── netlify/lib/mail.mjs       avisos por mail
 └── public/                    lo que se ve en la web
     ├── index.html             inicio (en construcción)
     ├── img/                   logo e imágenes del inicio
