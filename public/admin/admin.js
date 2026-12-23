@@ -1,9 +1,9 @@
 import {
   R, pad, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, dmy, longDate, whenTxt, money, monthTitle,
-  F_MON, F_WK, F_DAY, cap, placeLine, DEFAULT_MSGS,
+  DEFAULT_MSGS, sendNotice, waNum, codeUsed,
   validCode, depositOf, resStart, balance, firstPay, limitOf, expired, active, payState, albumOf, evStart, buildCtx, takenSet
 } from '/js/core.js';
-import { drawTicket, drawList, loadTicketFonts } from '/admin/ticket.js';
+import { drawList, ticketAssets, ticketBlob, ticketName } from '/admin/ticket.js';
 
 /* ================= utilidades ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -64,16 +64,6 @@ function renderAdmin() {
 const albumOpts = sel => D.albums.map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.artist ? a.artist + ' · ' : '')}${esc(a.title)} · ${a.dur} min</option>`).join('');
 const waLink = (txt, num) => `https://wa.me/${num || D.settings.phone}?text=${encodeURIComponent(txt)}`;
 
-/* Deja el número del cliente como lo pide WhatsApp (Argentina: 54 9 + área + número). Los de otros países con + quedan igual. */
-function waNum(phone) {
-  const raw = String(phone || '').trim(); let d = digits(raw).replace(/^00/, '');
-  if (d.startsWith('54')) { d = d.slice(2).replace(/^9/, '').replace(/^0/, ''); return '549' + (d.length === 12 ? d.replace(/^(\d{2,4}?)15(\d{6,8})$/, (m, a, n) => (a + n).length === 10 ? a + n : m) : d); }
-  if (raw.startsWith('+') || raw.startsWith('00')) return d;
-  d = d.replace(/^0/, '');
-  if (/^[123]/.test(d)) { if (d.length === 10) return '549' + d; if (d.length === 12) for (const n of [2, 3, 4]) if (d.slice(n, n + 2) === '15') return '549' + d.slice(0, n) + d.slice(n + 2); }
-  return d;
-}
-
 /* ================= reservas ================= */
 const VARS = [['nombre', 'Nombre del cliente'], ['codigo', 'Código de reserva'], ['disco', 'Nombre del disco'], ['artista', 'Artista'], ['fecha', 'Ej: Sábado 10 de enero'], ['hora', 'Ej: 21:30'], ['butacas', 'Butacas o “Sala completa · N personas”'], ['personas', 'Cantidad de personas'], ['total', 'Total de la reserva'], ['saldo', 'Saldo y hasta cuándo (vacío si ya pagó todo)'], ['lugar', 'Nombre corto del lugar'], ['direccion', 'Dirección del lugar'], ['mapa', 'Link de Google Maps'], ['duracion', 'Duración del disco en minutos']];
 function fillMsg(tpl, r) {
@@ -93,40 +83,14 @@ function fillMsg(tpl, r) {
     return empty && out.replace(/[^:]*:\s*$/, '').trim() === '' ? null : out;
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-const confirmMsg = r => fillMsg(D.settings.confirmMsg, r);
+const confirmMsg = r => fillMsg(r.total <= 0 ? D.settings.guestMsg : D.settings.confirmMsg, r);
 
 /* ---- ticket PNG ---- */
-let TIMG = null;
-const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-async function ticketAssets() {
-  if (!TIMG) {
-    await loadTicketFonts();
-    const [bg, bits, title, logo] = await Promise.all(['/inmersiva/img/fondo-alto.jpg', '/inmersiva/img/fondo-binario.jpg', '/inmersiva/img/titulo.png', '/img/logo.png'].map(loadImg));
-    TIMG = { bg, bits, title, logo };
-  }
-  return TIMG;
-}
-function ticketData(r) {
-  const a = album(r.albumId), s = resStart(r), lim = limitOf(r), b = balance(r);
-  return {
-    kind: r.kind, code: r.code, title: a.title, artist: a.artist, year: a.year, dur: a.dur,
-    weekday: cap(F_WK.format(s)), day: F_DAY.format(s), month: F_MON.format(s).replace('.', ''), time: r.time,
-    seats: r.seats, people: r.people, name: r.name, totalTxt: money(r.total), disc: r.disc,
-    balance: b, balanceTxt: money(b), balanceUntil: `${F_WK.format(lim).slice(0, 3)} ${dmy(lim).slice(0, 5)} ${hm(lim)}`,
-    address: placeLine(D.settings)
-  };
-}
-async function ticketBlob(r) {
-  const c = document.createElement('canvas');
-  drawTicket(c, ticketData(r), await ticketAssets());
-  return await new Promise(ok => c.toBlob(ok, 'image/png'));
-}
-const ticketName = r => `Ticket ${r.code} - Musica Inmersiva.png`;
 async function ticketAction(kind, id) {
   const r = D.res.find(x => x.id === id); if (!r) return;
   mark('Generando ticket…');
   try {
-    const blob = await ticketBlob(r);
+    const blob = await ticketBlob(r, D);
     if (kind === 'share') {
       const file = new File([blob], ticketName(r), { type: 'image/png' });
       try { await navigator.share({ files: [file], text: confirmMsg(r) }); }
@@ -149,8 +113,8 @@ function resRow(r) {
       `<button class="btn ${canShareFiles ? 'ghost ' : ''}sm" data-tk="dl" data-id="${r.id}" type="button">Descargar ticket</button><a class="btn ghost sm" href="${esc(waLink(confirmMsg(r), cli))}" target="_blank" rel="noopener">Enviar confirmación</a>`;
     if (bl > 0) acts += `<button class="btn sm" data-adm="bal" data-id="${r.id}" type="button">Saldo recibido · ${money(bl)}</button><a class="btn ghost sm" href="${esc(waLink(remindMsg(r), cli))}" target="_blank" rel="noopener">Recordar saldo</a>`;
     acts += `<button class="btn ghost sm" data-adm="cancel" data-id="${r.id}" type="button">Cancelar</button>`;
-  } else acts = `<button class="btn ghost sm" data-adm="restore" data-id="${r.id}" type="button">Restaurar como pendiente</button>`;
-  return `<div class="rrow"><div><b>${esc(r.code)}</b><small>${r.kind === 'fixed' ? 'Función' : 'Sesión'}</small><span class="pill ${cls}" style="margin-top:.4rem">${st}</span></div><div>${esc(r.name)}<small>${esc(r.phone)}</small></div><div>${esc(a.title)}<small>${esc(whenTxt(resStart(r)))} · ${r.kind === 'fixed' ? esc(r.seats.join(', ')) : r.people + ' pers.'}</small></div><div>${money(r.paid)} de ${money(r.total)}${r.disc ? `<small>Código ${esc(r.disc.code)} · −${r.disc.pct}%</small>` : ''}${bl > 0 && r.status === 'confirmada' ? `<small>Saldo ${money(bl)} hasta ${esc(hm(limitOf(r)))} del ${esc(dmy(limitOf(r)))}</small>` : ''}</div><div class="ra">${acts}</div></div>`;
+  } else acts = `<button class="btn ghost sm" data-adm="restore" data-id="${r.id}" type="button">${r.total <= 0 ? 'Restaurar invitación' : 'Restaurar como pendiente'}</button>`;
+  return `<div class="rrow"><div><b>${esc(r.code)}</b><small>${r.kind === 'fixed' ? 'Función' : 'Sesión'}</small><span class="pill ${cls}" style="margin-top:.4rem">${st}</span></div><div>${esc(r.name)}<small>${esc(r.phone)}</small></div><div>${esc(a.title)}<small>${esc(whenTxt(resStart(r)))} · ${r.kind === 'fixed' ? esc(r.seats.join(', ')) : r.people + ' pers.'}</small></div><div>${r.total <= 0 ? 'Sin cargo' : `${money(r.paid)} de ${money(r.total)}`}${r.disc ? `<small>Código ${esc(r.disc.code)} · −${r.disc.pct}%</small>` : ''}${bl > 0 && r.status === 'confirmada' ? `<small>Saldo ${money(bl)} hasta ${esc(hm(limitOf(r)))} del ${esc(dmy(limitOf(r)))}</small>` : ''}</div><div class="ra">${acts}</div></div>`;
 }
 async function resAction(action, id) {
   if (busy) return; busy = true; mark('Guardando…');
@@ -233,7 +197,7 @@ async function listPng(kind) {
 
 /* ================= mensajes ================= */
 let msgKey = 'confirmMsg';
-const MSGS = [['confirmMsg', 'Confirmación', 'Se abre con <b>Enviar confirmación</b>, en Reservas.'], ['infoMsg', 'Un día antes', 'Se abre con <b>Avisar a todos</b>, en Lista del evento. Poné acá la información de la recepción.'], ['lateMsg', 'No llegó', 'Se abre con <b>No llegó · Escribir</b>, en Lista del evento.']];
+const MSGS = [['confirmMsg', 'Confirmación', 'Se abre con <b>Enviar confirmación</b>, en Reservas.'], ['guestMsg', 'Invitado', 'Reemplaza al de confirmación cuando la reserva es sin cargo (código del 100%).'], ['infoMsg', 'Un día antes', 'Se abre con <b>Avisar a todos</b>, en Lista del evento. Poné acá la información de la recepción.'], ['lateMsg', 'No llegó', 'Se abre con <b>No llegó · Escribir</b>, en Lista del evento.']];
 function renderMsgs(b) {
   b.innerHTML = `<div class="vars" style="margin:0 0 1rem">${MSGS.map(([k, t]) => `<button class="btn sm ${k === msgKey ? '' : 'ghost'}" data-mkey="${k}" aria-pressed="${k === msgKey}" type="button">${t}</button>`).join('')}</div>
    <p class="note" style="margin:0">${MSGS.find(m => m[0] === msgKey)[2]} Tocá una palabra para insertarla: se reemplaza por los datos de cada reserva. Las líneas que quedan vacías se borran solas.</p>
@@ -302,6 +266,18 @@ async function photoUpload(input) {
   finally { busy = false; mark(''); renderTab(); }
 }
 
+/* ================= aviso por mail ================= */
+let mailRes = '';
+async function testMail() {
+  const say = t => { mailRes = t; const el = $('#mailRes'); if (el) el.textContent = t; };
+  say('Enviando prueba…');
+  const now = whenTxt(new Date());
+  try {
+    await sendNotice({ subject: 'Prueba de avisos: ' + now, aviso: 'Prueba enviada desde el panel', codigo: 'PRUEBA', nombre: 'Reserva de prueba', whatsapp: D.settings.phoneShow, tipo: 'Prueba', fecha: now, disco: 'Prueba', lugares: 'Ninguno', descuento: 'Sin código', total: 'Sin cargo', estado: 'No es una reserva real' });
+    say('Netlify recibió la prueba. Si cargaste tu mail ahí, te llega en unos minutos. Revisá también Spam.');
+  } catch { say('Netlify todavía no recibe avisos. Tocá Enable form detection en Forms y volvé a publicar el sitio.'); }
+}
+
 /* ================= pestañas ================= */
 function renderTab() {
   const b = $('#admBody'); if (!b) return;
@@ -342,14 +318,21 @@ function renderTab() {
      </div><div>
      <div class="fld"><label for="sWa">WhatsApp que recibe los mensajes (solo números, con 54 y 9)</label><input type="text" id="sWa" data-set="phone" value="${esc(s.phone)}" inputmode="numeric"></div>
      <div class="fld"><label for="sWaShow">WhatsApp como se muestra</label><input type="text" id="sWaShow" data-set="phoneShow" value="${esc(s.phoneShow)}"></div>
+     <div class="fld"><span class="lbl">Aviso por mail de cada reserva</span><span class="note" style="margin:0">El mail que los recibe se carga o se cambia en Netlify: <b>Forms → Submission notifications</b>.</span><div class="row" style="margin-top:.3rem"><button class="btn ghost sm" data-act="mailTest" type="button">Enviar aviso de prueba</button></div><span class="note" id="mailRes" role="status" style="margin:0">${esc(mailRes)}</span></div>
      <div class="fld"><label for="sIg">Instagram</label><input type="text" id="sIg" data-set="instagram" value="${esc(s.instagram)}"></div>
      </div></div>
      <div class="lbl" style="margin:1.6rem 0 .3rem">Códigos de descuento</div>
-     <p class="note" style="margin:0">Mínimo 6 caracteres (letras o números, hasta 20) con al menos 2 números. Valen para funciones y sesiones.</p>
-     <div class="codebox" style="margin-top:.7rem;flex-wrap:wrap"><input type="text" id="ncCode" maxlength="20" placeholder="Código" style="max-width:240px;text-transform:uppercase;font-family:var(--f-mono)"><input type="number" id="ncPct" min="1" max="100" value="10" style="max-width:110px" aria-label="Porcentaje"><span class="hint" style="align-self:center">%</span><button class="btn ghost sm" data-act="genCode" type="button">Generar</button><button class="btn sm" data-act="addCode" type="button">Crear código</button></div>
-     <div class="codes">${D.codes.length ? D.codes.map(c => { const uses = D.res.filter(r => r.disc && r.disc.code === c.code && r.status === 'confirmada').length; return `<div class="crow"><b>${esc(c.code)}</b><label class="chk" style="gap:.3rem"><input type="number" data-cpct="${esc(c.code)}" min="1" max="100" value="${c.pct}" aria-label="Porcentaje de ${esc(c.code)}">%</label><span class="hint">${uses} ${uses === 1 ? 'uso confirmado' : 'usos confirmados'}</span><label class="chk"><input type="checkbox" data-con="${esc(c.code)}"${c.on ? ' checked' : ''}> Activo</label><button class="btn ghost sm" data-cdel="${esc(c.code)}" type="button">Quitar</button></div>`; }).join('') : '<p class="hint">Todavía no hay códigos.</p>'}</div>
+     <p class="note" style="margin:0">El código lleva de 6 a 20 letras o números, con al menos 2 números. Con <b>100%</b> es una invitación: la reserva se confirma sola y la persona ve su ticket al terminar.</p>
+     <div class="ncbox"><div class="fld full"><label for="ncCode">Código</label><div class="codebox"><input type="text" id="ncCode" maxlength="20" autocomplete="off"><button class="btn ghost sm" data-act="genCode" type="button">Generar</button></div></div>
+      <div class="fld"><label for="ncPct">Descuento %</label><input type="number" id="ncPct" min="1" max="100" value="10"></div>
+      <div class="fld"><label for="ncMax">Tope de personas</label><input type="number" id="ncMax" min="1" max="999" placeholder="Sin tope"></div>
+      <div class="fld full"><label for="ncFun">Vale para</label><select id="ncFun"><option value="">Funciones y sesiones</option><option value="1">Solo funciones</option></select></div>
+      <button class="btn sm" data-act="addCode" type="button">Crear código</button><button class="btn ghost sm" data-act="guestCode" type="button">Preparar invitación</button></div>
+     <div class="codes">${D.codes.length ? D.codes.map(c => { const n = codeUsed(D, c.code), k = esc(c.code); return `<div class="cocard${c.on ? '' : ' off'}"><div class="cotop"><b>${k}</b>${c.pct >= 100 ? '<span class="pill ok">Invitación</span>' : ''}<span class="hint">${n}${c.max ? ' de ' + c.max : ''} ${n === 1 && !c.max ? 'persona' : 'personas'}</span></div>
+       <div class="cof"><label><span>Descuento %</span><input type="number" data-cof="pct" data-c="${k}" min="1" max="100" value="${c.pct}"></label><label><span>Tope de personas</span><input type="number" data-cof="max" data-c="${k}" min="1" max="999" value="${c.max || ''}" placeholder="Sin tope"></label><label><span>Vale para</span><select data-cof="fun" data-c="${k}"><option value="">Funciones y sesiones</option><option value="1"${c.fun ? ' selected' : ''}>Solo funciones</option></select></label>
+       <label class="chk"><input type="checkbox" data-con="${k}"${c.on ? ' checked' : ''}> Activo</label><button class="btn ghost sm" data-cdel="${k}" type="button">Quitar</button></div></div>`; }).join('') : '<p class="hint">Todavía no hay códigos.</p>'}</div>
      <div class="lbl" style="margin:1.6rem 0 .6rem">Reglas fijas</div>
-     <ul class="fixed-rules"><li><b>Funciones:</b> pago del 100% por transferencia · 9 butacas · se ven las próximas ${R.VISIBLE}.</li><li><b>Sesión personalizada:</b> precio por sala completa · 2 días de anticipación · inicio de 14:00 a 22:30 · seña del 50% y saldo hasta 24 h antes · las reprogramaciones se piden por mensaje directo.</li><li><b>Confirmación:</b> manual, cuando llega el comprobante por WhatsApp. Sin comprobante, el lugar se libera a los 30 minutos.</li><li><b>Contraseña del panel:</b> se cambia en Netlify (variable ADMIN_PASSWORD).</li></ul>`;
+     <ul class="fixed-rules"><li><b>Funciones:</b> pago del 100% por transferencia · 9 butacas · se ven las próximas ${R.VISIBLE}.</li><li><b>Sesión personalizada:</b> precio por sala completa · 2 días de anticipación · inicio de 14:00 a 22:30 · seña del 50% y saldo hasta 24 h antes · las reprogramaciones se piden por mensaje directo.</li><li><b>Invitaciones (código del 100%):</b> se confirman solas, sin comprobante.</li><li><b>Confirmación:</b> manual, cuando llega el comprobante por WhatsApp. Sin comprobante, el lugar se libera a los 30 minutos.</li><li><b>Contraseña del panel:</b> se cambia en Netlify (variable ADMIN_PASSWORD).</li></ul>`;
   }
 }
 
@@ -402,17 +385,19 @@ document.addEventListener('click', e => {
       if (!ti || du < 1) { toast('Escribí el disco y su duración'); return; }
       save('albums', [...copyOf('albums'), { id: uid('a'), title: ti, artist: $('#aArt').value.trim(), year: Number($('#aYear').value) || null, dur: du, custom: $('#aCus').checked }], 'Disco agregado');
     }
-    if (a === 'genCode') {
+    if (a === 'mailTest') { testMail(); return; }
+    if (a === 'genCode' || a === 'guestCode') {
       const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', Dg = '23456789', pick = s => s[Math.floor(Math.random() * s.length)]; let v;
       do { const ch = [pick(Dg), pick(Dg), pick(L), pick(L), pick(L), pick(L)]; for (let i = ch.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ch[i], ch[j]] = [ch[j], ch[i]]; } v = ch.join(''); } while (D.codes.some(x => x.code === v));
       $('#ncCode').value = v;
+      if (a === 'guestCode') { $('#ncPct').value = 100; $('#ncMax').value = 2; $('#ncFun').value = '1'; toast('Revisá los datos y tocá Crear código'); }
     }
     if (a === 'addCode') {
       const v = $('#ncCode').value.trim().toUpperCase(), pc = Math.round(Number($('#ncPct').value));
       if (!validCode(v)) { toast('El código lleva entre 6 y 20 caracteres, solo letras o números, con al menos 2 números.'); return; }
       if (D.codes.some(x => x.code === v)) { toast('Ese código ya existe.'); return; }
       if (!(pc >= 1 && pc <= 100)) { toast('El porcentaje va de 1 a 100.'); return; }
-      save('codes', [...copyOf('codes'), { code: v, pct: pc, on: true }], 'Código ' + v + ' creado');
+      save('codes', [...copyOf('codes'), { code: v, pct: pc, on: true, max: Number($('#ncMax').value) || null, fun: !!$('#ncFun').value }], 'Código ' + v + ' creado');
     }
   }
 });
@@ -427,7 +412,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'sMsg') { /* se guarda con el botón */ }
   else if (t.hasAttribute('data-photo')) photoUpload(t);
   else if (t.hasAttribute('data-pcap')) { const l = listOf(t), L = copyOf(l), p = L.find(x => x.id === t.getAttribute('data-pcap')); if (p) { p.cap = t.value.trim(); save(l, L); } }
-  else if (t.hasAttribute('data-cpct')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-cpct')); if (c) { c.pct = Math.min(100, Math.max(1, Math.round(Number(t.value) || 1))); save('codes', L); } }
+  else if (t.hasAttribute('data-cof')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-c')), f = t.getAttribute('data-cof'); if (c) { if (f === 'fun') c.fun = !!t.value; else if (f === 'max') c.max = Number(t.value) || null; else c.pct = Math.min(100, Math.max(1, Math.round(Number(t.value) || 1))); save('codes', L); } }
   else if (t.hasAttribute('data-con')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-con')); if (c) { c.on = t.checked; save('codes', L, c.on ? 'Código activado' : 'Código desactivado'); } }
 });
 document.addEventListener('input', e => {

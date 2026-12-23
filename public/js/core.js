@@ -33,6 +33,7 @@ export const placeLine = s => [s.placeShort, s.address].filter(Boolean).join(' �
 export const DEFAULT_MSGS = {
   confirmMsg: 'Hola {nombre}! Recibimos tu pago y tu reserva de Música Inmersiva está confirmada.\nCódigo: {codigo}\nDisco: {disco} · {artista}\nFecha: {fecha} · {hora} hs\n{butacas}\nLugar: {direccion}\n{saldo}\nTe mando tu ticket: presentalo al ingresar. ¡Te esperamos!',
   infoMsg: 'Hola {nombre}! Se acerca tu sesión de Música Inmersiva y te pasamos la info para que llegues sin apuro.\n\nFecha: {fecha} · {hora} hs\nDisco: {disco} · {artista} ({duracion} min)\n{butacas}\nLugar: {lugar}, {direccion}\nCómo llegar: {mapa}\n\nRecepción: te pedimos llegar 15 minutos antes. Mostrá tu ticket al ingresar (código {codigo}).\nEl disco se escucha entero, sin interrupciones y en oscuridad total. Te vamos a pedir que dejes el celular en silencio y con la pantalla apagada.\n{saldo}\n\nCualquier duda escribinos por acá. ¡Te esperamos!',
+  guestMsg: 'Hola {nombre}! Tu invitación a Música Inmersiva está confirmada.\nCódigo: {codigo}\nDisco: {disco} · {artista}\nFecha: {fecha} · {hora} hs\n{butacas}\nLugar: {lugar}, {direccion}\nCómo llegar: {mapa}\nTe mando tu ticket: presentalo al ingresar. ¡Te esperamos!',
   lateMsg: 'Hola {nombre}! Te escribimos de Música Inmersiva. Tu sesión de {disco} es hoy a las {hora} hs y todavía no te vimos llegar. ¿Estás en camino? Avisanos por acá, por favor.\nLugar: {lugar}, {direccion}\nCómo llegar: {mapa}'
 };
 export const SEAT_IDS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
@@ -87,9 +88,13 @@ export const active = (r, now = Date.now()) => r.status === 'confirmada' || (r.s
 export function payState(r, now = Date.now()) {
   if (r.status === 'cancelada') return ['Cancelada', 'bad'];
   if (r.status === 'pendiente') return expired(r, now) ? ['Vencida sin comprobante', 'dim'] : ['Esperando comprobante', 'warn'];
+  if (r.total <= 0) return ['Invitado', 'ok'];
   if (balance(r) <= 0) return ['Pagada', 'ok'];
   return now > +limitOf(r) ? ['Saldo vencido', 'bad'] : ['Seña pagada', 'warn'];
 }
+
+/* Personas que ya usaron un código (reservas vigentes). El tope del código se cuenta en personas. */
+export const codeUsed = (db, code, now = Date.now()) => db.res.reduce((n, r) => n + (r.disc && r.disc.code === code && active(r, now) ? r.people : 0), 0);
 
 /* ---------- contexto de disponibilidad ----------
    ctx = { albums, events, settings, blocked, customs:[{id,date,time,albumId}], taken:{eventId:[butacas]} } */
@@ -132,3 +137,34 @@ export function buildCtx(db, now = Date.now()) {
   return { albums: db.albums, events: db.events, settings: db.settings, blocked: db.blocked, customs, taken };
 }
 export const takenSet = (ctx, evId) => Object.fromEntries((ctx.taken[evId] || []).map(s => [s, 1]));
+
+/* Deja el número del cliente como lo pide WhatsApp (Argentina: 54 9 + área + número). Los de otros países con + quedan igual. */
+export function waNum(phone) {
+  const raw = String(phone || '').trim(); let d = digits(raw).replace(/^00/, '');
+  if (d.startsWith('54')) { d = d.slice(2).replace(/^9/, '').replace(/^0/, ''); return '549' + (d.length === 12 ? d.replace(/^(\d{2,4}?)15(\d{6,8})$/, (m, a, n) => (a + n).length === 10 ? a + n : m) : d); }
+  if (raw.startsWith('+') || raw.startsWith('00')) return d;
+  d = d.replace(/^0/, '');
+  if (/^[123]/.test(d)) { if (d.length === 10) return '549' + d; if (d.length === 12) for (const n of [2, 3, 4]) if (d.slice(n, n + 2) === '15') return '549' + d.slice(0, n) + d.slice(n + 2); }
+  return d;
+}
+
+/* ---------- aviso por mail de cada reserva (Netlify Forms) ----------
+   Se manda al formulario oculto "reservas" de /inmersiva/index.html y Netlify lo reenvía al mail
+   cargado en Netlify → Forms → Submission notifications. Si se agrega un dato acá, agregarlo también en ese formulario. */
+export function noticeOf(r, a) {
+  const free = r.total <= 0, when = whenTxt(resStart(r)), title = free ? 'Invitado confirmado' : 'Nueva reserva';
+  return {
+    subject: `${title}: ${r.name}, ${when}`.replace(/\s+/g, ' ').slice(0, 150),
+    aviso: title, codigo: r.code, nombre: r.name, whatsapp: r.phone,
+    tipo: r.kind === 'fixed' ? 'Función programada' : 'Sesión personalizada (sala completa)',
+    fecha: when, disco: `${a.title}, ${a.artist}`,
+    lugares: r.kind === 'fixed' ? `${r.seats.length === 1 ? 'Butaca' : 'Butacas'} ${r.seats.join(', ')}` : `Sala completa, ${r.people} ${r.people === 1 ? 'persona' : 'personas'}`,
+    descuento: r.disc ? `${r.disc.code} (${r.disc.pct}%)` : 'Sin código',
+    total: free ? 'Sin cargo' : money(r.total) + (r.kind === 'custom' ? `, seña de ${money(firstPay(r))}` : ''),
+    estado: free ? 'Confirmada, no hay pago que esperar' : 'Esperando el comprobante. Confirmala en el panel'
+  };
+}
+export async function sendNotice(fields) {
+  const res = await fetch('/', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ 'form-name': 'reservas', ...fields }).toString() });
+  if (!res.ok) throw new Error('aviso ' + res.status);
+}

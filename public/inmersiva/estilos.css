@@ -393,3 +393,16 @@ textarea.csv{width:100%;min-height:260px;padding:.8rem;background:var(--field);b
 @media(min-width:521px){.pics.many{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .donde .txt,.donde h2{min-width:0;overflow-wrap:anywhere}
 .adm .note a{color:var(--teal-hi)}
+
+/* invitados y códigos */
+.tkbox{margin:1rem 0 1.2rem}.tkbox img{width:min(300px,100%);height:auto;border:1px solid var(--line)}
+.ncbox{display:grid;grid-template-columns:minmax(0,1.6fr) 120px 150px minmax(0,1.1fr) auto auto;gap:.7rem;align-items:end;margin-top:.8rem;padding:1rem;border:1px solid var(--line);background:var(--field)}
+.ncbox .fld{margin:0;min-width:0}.ncbox input,.ncbox select{min-width:0;padding:.5rem .6rem}.ncbox>.btn{min-height:46px}
+.cocard{padding:.8rem 1rem;border:1px solid var(--line);background:var(--field)}.cocard.off b{color:var(--dim)}
+.cotop{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}.cotop b{font:700 1rem var(--f-mono);letter-spacing:.12em;overflow-wrap:anywhere}
+.cof{display:grid;grid-template-columns:120px 150px minmax(0,1fr) auto auto;gap:.7rem;align-items:end;margin-top:.7rem}
+.cof label:not(.chk){display:grid;gap:.3rem;min-width:0}.cof label>span{font:600 .64rem var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.cof input:not([type=checkbox]),.cof select{min-width:0;min-height:44px;padding:.4rem .6rem}.cof .chk{min-height:44px}
+@media(max-width:1000px){.ncbox,.cof{grid-template-columns:repeat(2,minmax(0,1fr))}.ncbox>.full,.cof label:nth-child(3){grid-column:1/-1}.cof .btn{justify-self:end}}
+@media(max-width:420px){.ncbox>.btn{grid-column:1/-1}}
+#dnBox .eyebrow{padding-right:2.2rem}

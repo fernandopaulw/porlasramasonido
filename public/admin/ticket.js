@@ -1,3 +1,5 @@
+import { resStart, limitOf, balance, albumOf, money, placeLine, cap, hm, dmy, F_WK, F_DAY, F_MON } from '/js/core.js';
+
 // Dibuja el ticket de Música Inmersiva en un canvas de 1080 × 1920 (formato vertical de celular).
 // data: { kind:'fixed'|'custom', code, title, artist, year, dur, weekday, day, month, time, seats:[], people,
 //         name, total, paid, balance, balanceUntil, disc:{code,pct}|null, address }
@@ -122,9 +124,9 @@ export function drawTicket(canvas, d, img) {
   const paidAll = d.balance <= 0;
   rr(ctx, P, y, W - P * 2, 88, 16);
   ctx.fillStyle = paidAll ? 'rgba(85,214,192,.10)' : 'rgba(240,179,90,.10)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = paidAll ? C.tealDk : '#6b5328'; ctx.stroke();
-  font(ctx, 26, 700, F.m); track(ctx, 4); ctx.fillStyle = paidAll ? C.teal : C.warn; ctx.fillText(paidAll ? '✓ PAGADO' : 'SEÑA PAGADA', P + 28, y + 54); track(ctx, 0);
+  font(ctx, 26, 700, F.m); track(ctx, 4); ctx.fillStyle = paidAll ? C.teal : C.warn; ctx.fillText(d.free ? '✓ INVITACIÓN' : paidAll ? '✓ PAGADO' : 'SEÑA PAGADA', P + 28, y + 54); track(ctx, 0);
   font(ctx, 32, 600, F.b); ctx.fillStyle = C.ink; ctx.textAlign = 'right';
-  ctx.fillText(paidAll ? d.totalTxt + (d.disc ? `  ·  código ${d.disc.code} −${d.disc.pct}%` : '') : `Saldo ${d.balanceTxt} hasta ${d.balanceUntil}`, W - P - 28, y + 55);
+  ctx.fillText(d.free ? 'Sin cargo' : paidAll ? d.totalTxt + (d.disc ? `  ·  código ${d.disc.code} −${d.disc.pct}%` : '') : `Saldo ${d.balanceTxt} hasta ${d.balanceUntil}`, W - P - 28, y + 55);
   ctx.textAlign = 'left';
 
   // ---------- troquel
@@ -195,3 +197,32 @@ export function drawList(canvas, d, img) {
   font(ctx, 24, 500, F.b); ctx.fillStyle = C.dim; ctx.fillText(`Lista generada el ${d.printed}`, P, H - 64);
   return canvas;
 }
+
+/* ================= ticket de una reserva (lo usan el panel y la web) =================
+   D: { albums, settings } */
+let TIMG = null;
+const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+export async function ticketAssets() {
+  if (!TIMG) {
+    await loadTicketFonts();
+    const [bg, bits, title, logo] = await Promise.all(['/inmersiva/img/fondo-alto.jpg', '/inmersiva/img/fondo-binario.jpg', '/inmersiva/img/titulo.png', '/img/logo.png'].map(loadImg));
+    TIMG = { bg, bits, title, logo };
+  }
+  return TIMG;
+}
+export function ticketData(r, D) {
+  const a = albumOf(D, r.albumId), s = resStart(r), lim = limitOf(r), b = balance(r);
+  return {
+    kind: r.kind, code: r.code, title: a.title, artist: a.artist, year: a.year, dur: a.dur,
+    weekday: cap(F_WK.format(s)), day: F_DAY.format(s), month: F_MON.format(s).replace('.', ''), time: r.time,
+    seats: r.seats, people: r.people, name: r.name, totalTxt: money(r.total), free: r.total <= 0, disc: r.disc,
+    balance: b, balanceTxt: money(b), balanceUntil: `${F_WK.format(lim).slice(0, 3)} ${dmy(lim).slice(0, 5)} ${hm(lim)}`,
+    address: placeLine(D.settings)
+  };
+}
+export async function ticketBlob(r, D) {
+  const c = document.createElement('canvas');
+  drawTicket(c, ticketData(r, D), await ticketAssets());
+  return await new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+export const ticketName = r => `Ticket ${r.code} - Musica Inmersiva.png`;

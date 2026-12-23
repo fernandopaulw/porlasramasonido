@@ -1,7 +1,8 @@
 import {
   R, SEAT_IDS, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, longDate, whenTxt, money, cap, monthTitle,
-  F_MON, F_WK, withCode, depositOf, limitOf, albumOf, evStart, slotsFor, customDayState, minIso, placeLine
+  F_MON, F_WK, withCode, depositOf, limitOf, albumOf, evStart, slotsFor, customDayState, minIso, placeLine, noticeOf, sendNotice
 } from '/js/core.js';
+import { ticketBlob, ticketName } from '/admin/ticket.js';
 
 /* ================= utilidades ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -93,10 +94,13 @@ function openBook(evId) {
    <div class="tot"><span id="bLbl">Total</span><b id="bTot">$0</b></div>
    <p class="err" id="bErr" role="alert"></p>
    <button class="btn" id="bGo" type="button">Reservar</button>
-   <p class="note">Se paga el total por transferencia. En el paso siguiente te mostramos el alias.</p></div></div>`;
+   <p class="note" id="bNote"></p></div></div>`;
   drawBook(); show('ovBook');
 }
+const isFree = c => !!c && c.pct >= 100;
 function drawBook() {
+  if (!bk.busy) $('#bGo').textContent = isFree(bk.code) ? 'Confirmar mi lugar' : 'Reservar';
+  $('#bNote').textContent = isFree(bk.code) ? 'Tu entrada es sin cargo. Al confirmar te mostramos el ticket.' : 'Se paga el total por transferencia. En el paso siguiente te mostramos el alias.';
   $('#bkMap').innerHTML = roomSVG({ interactive: true, taken: takenOf(bk.ev.id), sel: bk.sel });
   const ids = Object.keys(bk.sel).sort();
   $('#bkChips').innerHTML = ids.length ? ids.map(s => `<span class="chip">${s}</span>`).join('') : '<span class="hint">Tocá una butaca del plano.</span>';
@@ -116,12 +120,13 @@ async function confirmBook() {
   if (!ids.length) { er.textContent = 'Elegí al menos una butaca en el plano.'; return; }
   if (name.length < 2) { er.textContent = 'Escribí tu nombre y apellido.'; $('#bName').focus(); return; }
   if (digits(ph).length < 8) { er.textContent = 'Escribí un WhatsApp válido, con código de área.'; $('#bPhone').focus(); return; }
-  er.textContent = ''; bk.busy = true; const btn = $('#bGo'); btn.disabled = true; btn.textContent = 'Reservando…';
+  er.textContent = ''; if (!await codeReady('b')) { er.textContent = 'Revisá el código, o borralo para seguir sin descuento.'; return; }
+  if (bk.busy) return; bk.busy = true; const btn = $('#bGo'); btn.disabled = true; btn.textContent = 'Reservando…';
   try {
     const { reserva } = await api('reservar', { method: 'POST', body: JSON.stringify({ kind: 'fixed', eventId: bk.ev.id, seats: ids, name, phone: ph, code: bk.code ? bk.code.code : '' }) });
     hide('ovBook'); done(reserva); refresh();
   } catch (e) {
-    er.textContent = e.message; bk.busy = false; btn.disabled = false; btn.textContent = 'Reservar';
+    er.textContent = e.message; bk.busy = false; btn.disabled = false; drawBook();
     try { await load(); bk.sel = Object.fromEntries(Object.keys(bk.sel).filter(s => !takenOf(bk.ev.id)[s]).map(s => [s, 1])); drawBook(); renderEvents(); } catch {}
   }
 }
@@ -154,6 +159,7 @@ function renderSlots() {
   renderCustomSum();
 }
 function renderCustomSum() {
+  if (!C.busy) $('#cForm button[type=submit]').textContent = isFree(C.code) ? 'Confirmar sin cargo' : 'Reservar la sala';
   const a = album(C.album), sub = P.settings.priceRoom, p = withCode(sub, C.code), dep = depositOf(p);
   $('#pOut').textContent = C.people;
   const lim = C.date && C.time ? addMin(at(C.date, C.time), -R.LIMIT_H * 60) : null;
@@ -170,13 +176,14 @@ async function submitCustom(ev) {
   if (!C.time) return bad('Elegí la hora de inicio.');
   if (name.length < 2) return bad('Escribí tu nombre y apellido.', '#cName');
   if (digits(ph).length < 8) return bad('Escribí un WhatsApp válido, con código de área.', '#cPhone');
-  er.textContent = ''; C.busy = true; const btn = $('#cForm button[type=submit]'); btn.disabled = true; btn.textContent = 'Reservando…';
+  er.textContent = ''; if (!await codeReady('c')) return bad('Revisá el código, o borralo para seguir sin descuento.');
+  if (C.busy) return; C.busy = true; const btn = $('#cForm button[type=submit]'); btn.disabled = true; btn.textContent = 'Reservando…';
   try {
     const { reserva } = await api('reservar', { method: 'POST', body: JSON.stringify({ kind: 'custom', albumId: C.album, date: C.date, time: C.time, people: C.people, name, phone: ph, code: C.code ? C.code.code : '' }) });
     C.date = null; C.time = null; C.code = null; $('#cCode').value = ''; $('#cCodeMsg').textContent = '';
     done(reserva); await refresh();
   } catch (e) { er.textContent = e.message; try { await load(); mountCustomCal(); renderSlots(); } catch {} }
-  finally { C.busy = false; btn.disabled = false; btn.textContent = 'Reservar la sala'; }
+  finally { C.busy = false; btn.disabled = false; renderCustomSum(); }
 }
 
 /* ================= códigos de descuento ================= */
@@ -184,10 +191,17 @@ async function applyCode(w) {
   const inp = $(w === 'b' ? '#bCode' : '#cCode'), msg = $(w === 'b' ? '#bCodeMsg' : '#cCodeMsg'), v = inp.value.trim().toUpperCase();
   inp.value = v; let c = null;
   if (v) {
-    try { const r = await api('codigo', { method: 'POST', body: JSON.stringify({ code: v }) }); c = { code: r.code, pct: r.pct }; msg.className = 'codemsg ok'; msg.textContent = `Código ${c.code} aplicado: ${c.pct}% de descuento.`; }
+    try { const r = await api('codigo', { method: 'POST', body: JSON.stringify({ code: v, kind: w === 'b' ? 'fixed' : 'custom' }) }); c = { code: r.code, pct: r.pct }; msg.className = 'codemsg ok'; msg.textContent = (isFree(c) ? `Código ${c.code} aplicado: tu entrada es sin cargo.` : `Código ${c.code} aplicado: ${c.pct}% de descuento.`) + (r.left ? ` Alcanza para ${r.left} ${r.left === 1 ? 'persona' : 'personas'}.` : ''); }
     catch (e) { msg.className = 'codemsg bad'; msg.textContent = e.message; }
   } else { msg.className = 'codemsg'; msg.textContent = ''; }
   if (w === 'b') { bk.code = c; drawBook(); } else { C.code = c; renderCustomSum(); }
+}
+
+/* Si escribió un código y no tocó Aplicar, se aplica al reservar */
+async function codeReady(w) {
+  const st = w === 'b' ? bk : C, v = $(w === 'b' ? '#bCode' : '#cCode').value.trim().toUpperCase();
+  if (v !== (st.code ? st.code.code : '')) await applyCode(w);
+  return !v || !!(st.code && st.code.code === v);
 }
 
 /* ================= pago por transferencia y WhatsApp ================= */
@@ -207,7 +221,31 @@ function waMsg(r) {
   return L.join('\n');
 }
 const waLink = txt => `https://wa.me/${P.settings.phone}?text=${encodeURIComponent(txt)}`;
+/* Invitado (total $0): queda confirmado en el momento y ve su ticket */
+let tkFile = null, tkUrl = '';
+async function doneFree(r) {
+  const a = album(r.albumId), code = r.code;
+  tkFile = null; if (tkUrl) { URL.revokeObjectURL(tkUrl); tkUrl = ''; }
+  const msg = `Hola! Confirmé mi lugar en Música Inmersiva con una invitación.\n\nCódigo: ${code}\nDisco: ${a.title} · ${a.artist}\nFecha: ${whenTxt(at(r.date, r.time))}\n${r.kind === 'fixed' ? 'Butacas: ' + r.seats.join(', ') : 'Personas: ' + r.people}\nA nombre de: ${r.name}`;
+  $('#dnBox').innerHTML = `<button class="x" data-close="ovDone" aria-label="Cerrar">×</button><div class="eyebrow">Reserva confirmada · sin cargo</div><h3 id="dnTitle">¡Te esperamos!</h3><div class="code">${esc(code)}</div>
+   <p class="note"><b>Guardá tu ticket ahora:</b> es tu entrada y la vas a mostrar al ingresar.</p>
+   <div class="acts" id="tkActs" hidden></div>
+   <div id="tkBox" class="tkbox"><p class="loading">Preparando tu ticket…</p></div>
+   <div class="acts"><a class="btn ghost sm" href="${esc(waLink(msg))}" target="_blank" rel="noopener">Escribirnos por WhatsApp</a></div>`;
+  show('ovDone');
+  try {
+    const blob = await ticketBlob(r, P);
+    if ($('#dnBox .code')?.textContent !== code) return;
+    tkFile = new File([blob], ticketName(r), { type: 'image/png' }); tkUrl = URL.createObjectURL(blob);
+    let share = false; try { share = !!(navigator.canShare && navigator.canShare({ files: [tkFile] })); } catch {}
+    $('#tkActs').innerHTML = `<a class="btn" href="${tkUrl}" download="${esc(tkFile.name)}">Descargar ticket</a>${share ? '<button class="btn ghost" id="tkShare" type="button">Compartir</button>' : ''}`;
+    $('#tkActs').hidden = false;
+    $('#tkBox').innerHTML = `<img src="${tkUrl}" alt="Tu ticket: ${esc(a.title)}, ${esc(whenTxt(at(r.date, r.time)))}, código ${esc(code)}" width="1080" height="1920"><p class="note">Si el botón no lo descarga, mantené apretada la imagen y elegí Guardar.</p>`;
+  } catch { const b = $('#tkBox'); if (b) b.innerHTML = '<p class="note">No pudimos generar la imagen. Tu lugar está confirmado: anotá el código o escribinos por WhatsApp y te mandamos el ticket.</p>'; }
+}
 function done(r) {
+  sendNotice(noticeOf(r, album(r.albumId))).catch(() => {}); // si el aviso falla, la reserva queda hecha igual
+  if (r.total <= 0) { doneFree(r); return; }
   const amt = r.firstPay, msg = waMsg(r);
   $('#dnBox').innerHTML = `<button class="x" data-close="ovDone" aria-label="Cerrar">×</button><div class="eyebrow">Reserva registrada · falta tu pago</div><h3 id="dnTitle">${r.kind === 'fixed' ? 'Te guardamos las butacas' : 'Te guardamos la sala'}</h3><div class="code">${esc(r.code)}</div>
    <p class="note">${r.kind === 'fixed' ? `Butacas ${esc(r.seats.join(', '))} · ${esc(whenTxt(at(r.date, r.time)).toLowerCase())}.` : `Seña del 50%. El saldo de ${money(r.total - amt)} se paga hasta el ${esc(whenTxt(limitOf(r)).toLowerCase())}.`}</p>
@@ -245,6 +283,7 @@ document.addEventListener('click', e => {
   if ((n = c('[data-code]'))) { applyCode(n.getAttribute('data-code')); return; }
   if ((n = c('[data-copy]'))) { const w = n.getAttribute('data-copy'), node = w === 'alias' ? $('#aliasTxt') : $('#dnMsg'); copyText(node.textContent, node, w === 'alias' ? 'Alias copiado' : 'Mensaje copiado'); return; }
   if (t.id === 'bGo') { confirmBook(); return; }
+  if (t.id === 'tkShare' && tkFile) { navigator.share({ files: [tkFile] }).catch(() => {}); return; }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { for (const id of ['ovDone', 'ovBook']) { if (!$('#' + id).hidden) { hide(id); break; } } }
