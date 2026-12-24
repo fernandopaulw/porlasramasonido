@@ -57,7 +57,7 @@ const TABS = [['res', 'Reservas'], ['lis', 'Lista del evento'], ['msg', 'Mensaje
 function renderAdmin() {
   const pend = D.res.filter(r => r.status === 'pendiente' && !expired(r)).length, inf = toInform();
   $('#admBox').innerHTML = `<div class="adm-top"><div><div class="eyebrow">Música Inmersiva · Panel</div><h2>Administración</h2></div>
-    <div class="row"><span class="saving" id="saving"></span><button class="btn ghost sm" data-act="reload" type="button">Actualizar</button><a class="btn ghost sm" href="/inmersiva/" target="_blank" rel="noopener">Ver la web</a><button class="btn ghost sm" data-act="logout" type="button">Salir</button></div></div>
+    <div class="row"><span class="saving" id="saving"></span><button class="btn ghost sm" data-act="reload" type="button">Actualizar</button><a class="btn ghost sm" href="/inmersiva/" target="_blank" rel="noopener">Ver la web</a><a class="btn ghost sm" href="/admin/web/">Panel de la web</a><button class="btn ghost sm" data-act="logout" type="button">Salir</button></div></div>
     <div class="tabs" role="tablist">${TABS.map(t => `<button class="tab" role="tab" aria-selected="${tab === t[0]}" data-tab="${t[0]}">${t[1]}${t[0] === 'res' && pend ? ` (${pend})` : t[0] === 'lis' && inf ? ` (${inf})` : ''}</button>`).join('')}</div><div id="admBody"></div>`;
   renderTab();
 }

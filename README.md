@@ -4,9 +4,10 @@ Sitio de **PORLASRAMAS SONIDO** con las reservas de **Música Inmersiva**.
 
 | Dirección | Qué es |
 |---|---|
-| `porlasramasonido.com` | Página de inicio (en construcción) con la pestaña a Música Inmersiva |
+| `porlasramasonido.com` | La web: producciones, servicios, equipamiento, sobre mí y contacto |
 | `porlasramasonido.com/inmersiva` | Música Inmersiva: funciones, butacas, sesión personalizada |
-| `porlasramasonido.com/admin` | Panel de administración (pide contraseña) |
+| `porlasramasonido.com/admin` | Panel de reservas de Música Inmersiva (pide contraseña) |
+| `porlasramasonido.com/admin/web` | Panel de la web: textos, producciones, fotos y CV (misma contraseña) |
 
 Las reservas, discos, funciones, códigos, fotos y ajustes se guardan en **Netlify Blobs**, la base de datos de Netlify. No hace falta crear nada aparte: se activa sola la primera vez que alguien entra a la web.
 
@@ -90,6 +91,15 @@ Valores con los que arranca la base (todos se cambian desde el panel):
 - Tiempo entre sesiones: **30 min**
 - 10 discos cargados
 
+### Panel de la web
+1. Entrá a `porlasramasonido.com/admin/web` con la misma contraseña, o tocá **Panel de la web** desde el panel de reservas.
+2. Cambiá lo que quieras. Queda como borrador en ese navegador hasta que tocás **Publicar cambios**.
+3. **Volver a la versión anterior** deshace la última publicación (aparece desde la segunda).
+- **Producciones:** pegás el link de YouTube y la miniatura sale sola. El orden de la lista es el orden de la web; hasta 5 destacadas pasan en grande.
+- **Fotos:** se achican solas a 2000 píxeles. **CV:** PDF de hasta 4,5 MB.
+
+El contenido inicial está en `public/contenido.json`. Desde la primera publicación manda lo guardado en el panel, y ese archivo deja de usarse.
+
 ### Códigos e invitaciones
 En **Precios y ajustes → Códigos de descuento** cada código tiene porcentaje, tope de personas (opcional) y si vale para todo o solo para funciones. Con **100%** es una invitación: la reserva se confirma sola y la persona ve y descarga su ticket al terminar. El botón **Preparar invitación** completa los datos: 100%, tope de 2 personas y solo funciones.
 
@@ -134,8 +144,15 @@ porlasramasonido/
 ├── netlify.toml               configuración de Netlify
 ├── package.json               dependencia: @netlify/blobs
 ├── netlify/functions/api.mjs  servidor: reservas, panel, fotos (/api/...)
+├── netlify/functions/web.mjs  servidor: contenido y archivos de la web (/web-api/...)
 └── public/                    lo que se ve en la web
-    ├── index.html             inicio (en construcción)
+    ├── index.html             la web
+    ├── contenido.json         contenido inicial de la web
+    ├── css/web.css            diseño de la web
+    ├── js/web.js              arma las secciones
+    ├── js/ramas.js            ramas animadas de la portada
+    ├── archivos/              CV
+    ├── admin/web/             panel de la web
     ├── img/                   logo e imágenes del inicio
     ├── js/core.js             reglas compartidas por la web, el panel y el servidor
     ├── inmersiva/             página de Música Inmersiva

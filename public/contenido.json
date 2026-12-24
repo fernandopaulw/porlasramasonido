@@ -1,0 +1,498 @@
+{
+ "inicio": {
+  "texto": "Me apasionan el sonido, la música, el cine y el arte en general. Hago todo tipo de trabajos relacionados al mundo sonoro.",
+  "foto": "img/fotos/estudio.jpg",
+  "logo": "img/logo.png"
+ },
+ "producciones": {
+  "titulo": "Producciones",
+  "intro": "Algunas producciones de las que formé parte.",
+  "items": [
+   {
+    "id": "p-9mmniyn7sqm",
+    "titulo": "Porlasramas, zapada sin fronteras",
+    "tipo": "Corto documental/musical",
+    "cat": "Cine",
+    "roles": "Mezcla y mastering de sonido. Dirección y edición de video.",
+    "creditos": "Prod. Circulares - Porlasramas Sonido",
+    "anio": "2025",
+    "video": "https://www.youtube.com/watch?v=9mMNIyn7SQM",
+    "foto": "",
+    "destacada": true,
+    "oculta": false
+   },
+   {
+    "id": "p-1xzx2eneb8",
+    "titulo": "Vivac - Bajo la sombra",
+    "tipo": "Videoclip",
+    "cat": "Música",
+    "roles": "Grabación, mezcla y mastering de sonido. Edición de video.",
+    "creditos": "Vivac - Porlasramas Sonido",
+    "anio": "2025",
+    "video": "https://www.youtube.com/watch?v=1XZX2ENE-B8",
+    "foto": "",
+    "destacada": true,
+    "oculta": false
+   },
+   {
+    "id": "p-5i7gedkyn6q",
+    "titulo": "Vivac - La rana que perdura",
+    "tipo": "Videoclip",
+    "cat": "Música",
+    "roles": "Grabación, mezcla y mastering de sonido. Dirección y edición de video.",
+    "creditos": "Prod. Circulares - Porlasramas Sonido",
+    "anio": "2023",
+    "video": "https://www.youtube.com/watch?v=5i7gedKyN6Q",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-fngntwioxa",
+    "titulo": "Ha'e Kuera Ñande Kuera - Joven consciente",
+    "tipo": "Videoclip",
+    "cat": "Música",
+    "roles": "Mezcla y mastering de sonido. Dirección y edición de video.",
+    "creditos": "Prod. Porlasramas - Assimetrica - Coop. Kossa Nostra - IAAVIM",
+    "anio": "2021",
+    "video": "https://www.youtube.com/watch?v=fngnt-WioXA",
+    "foto": "",
+    "destacada": true,
+    "oculta": false
+   },
+   {
+    "id": "p-wnkuvnehwx0",
+    "titulo": "Ha'e Kuera Ñande Kuera - Peme'e jevy",
+    "tipo": "Sesión en vivo",
+    "cat": "Música",
+    "roles": "Grabación, mezcla y mastering de sonido.",
+    "creditos": "Prod. Ñande Kuera",
+    "anio": "2021",
+    "video": "https://www.youtube.com/watch?v=wNkUvNEhWX0",
+    "foto": "",
+    "destacada": true,
+    "oculta": false
+   },
+   {
+    "id": "p-vnzhv8glc3s",
+    "titulo": "Acaraeperro - Yaguarazú en vivo",
+    "tipo": "Disco",
+    "cat": "Música",
+    "roles": "Grabación, mezcla y mastering de sonido.",
+    "creditos": "Prod. Fundy Pedernera - Porlasramas",
+    "anio": "2020",
+    "video": "https://www.youtube.com/watch?v=VnZHV8GLC3s",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-xshq4l5yvm4",
+    "titulo": "Danza telepática",
+    "tipo": "Videoarte",
+    "cat": "Cine",
+    "roles": "Edición y postproducción de sonido.",
+    "creditos": "Dir. Malena Reynoso",
+    "anio": "2020",
+    "video": "https://www.youtube.com/watch?v=xSHQ4L5Yvm4",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-t01usncgigo",
+    "titulo": "Empoba",
+    "tipo": "Mediometraje de ficción",
+    "cat": "Cine",
+    "roles": "Diseño, edición y postproducción de sonido envolvente (5.1).",
+    "creditos": "Dir. Aimará Schwieters",
+    "anio": "2019",
+    "video": "https://www.youtube.com/watch?v=t01usNcgIgo",
+    "foto": "",
+    "destacada": true,
+    "oculta": false
+   },
+   {
+    "id": "p-web3vbnhzy",
+    "titulo": "EP Live Session - La Promesa Mood Band",
+    "tipo": "Disco EP",
+    "cat": "Música",
+    "roles": "Grabación, mezcla y mastering de sonido.",
+    "creditos": "Prod. Porlasramas",
+    "anio": "2019",
+    "video": "https://www.youtube.com/watch?v=weB3V-bnhZY",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-fnprnew69kw",
+    "titulo": "La encrucijada",
+    "tipo": "Serie web",
+    "cat": "Series",
+    "roles": "Sonido directo y postproducción de sonido.",
+    "creditos": "Dir. Nahuel Coutinho y Arón Lértora",
+    "anio": "2019",
+    "video": "https://www.youtube.com/watch?v=fnPrNew69kw",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-gyjlyy3frk0",
+    "titulo": "Live in the House of Bonecos - Cucarachas Blues Band",
+    "tipo": "Disco",
+    "cat": "Música",
+    "roles": "Grabación, mezcla y mastering de sonido.",
+    "creditos": "Prod. Kossa Nostra - Porlasramas",
+    "anio": "2019",
+    "video": "https://www.youtube.com/watch?v=gyJlYy3FrK0",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-uhpyzbhatta",
+    "titulo": "Carasucia, la magia de la naturaleza",
+    "tipo": "Largometraje de ficción",
+    "cat": "Cine",
+    "roles": "Asistencia en postproducción de sonido. Edición de ambientes y efectos.",
+    "creditos": "Dir. Gastón Gularte",
+    "anio": "2018",
+    "video": "https://www.youtube.com/watch?v=UHPYzBhATTA",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-scyeqrhakwi",
+    "titulo": "Poesía de miércoles",
+    "tipo": "Miniserie web",
+    "cat": "Series",
+    "roles": "Edición y postproducción de sonido.",
+    "creditos": "Dir. Gerardo Aranda",
+    "anio": "2018",
+    "video": "https://www.youtube.com/watch?v=scYEQRHaKwI",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-iwyngkop2e",
+    "titulo": "Más costanera",
+    "tipo": "Obra de teatro",
+    "cat": "Teatro",
+    "roles": "Composición y grabación de música y ambiente sonoro.",
+    "creditos": "Dir. Carolina Gularte",
+    "anio": "2017",
+    "video": "https://www.youtube.com/watch?v=iwyNGkoP2-E",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-ppdqmtsvfnq",
+    "titulo": "Lele",
+    "tipo": "Largometraje documental",
+    "cat": "Cine",
+    "roles": "Sonido directo.",
+    "creditos": "Dir. Hector Jaquet",
+    "anio": "2017",
+    "video": "https://www.youtube.com/watch?v=pPDqmTsvFnQ",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-dga6y4ggjta",
+    "titulo": "La serpiente muerde su cola - Zagwuan",
+    "tipo": "Disco",
+    "cat": "Música",
+    "roles": "Producción, grabación y mezcla de sonido.",
+    "creditos": "Músico: Fabio Ochoa",
+    "anio": "2016",
+    "video": "https://www.youtube.com/watch?v=dga6y4GGJtA",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-dtr2jhgugpq",
+    "titulo": "Niñas de nadie",
+    "tipo": "Obra de teatro",
+    "cat": "Teatro",
+    "roles": "Realización audiovisual, técnico de sonido y proyecciones.",
+    "creditos": "Dir. Carolina Gularte",
+    "anio": "2015 - 2016",
+    "video": "https://www.youtube.com/watch?v=dtR2JHguGPQ",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-8qbwlqngxug",
+    "titulo": "Teatro adentro",
+    "tipo": "Serie TV",
+    "cat": "Series",
+    "roles": "Sonido directo.",
+    "creditos": "Producción: I.N.T. Delegación Misiones",
+    "anio": "2015",
+    "video": "https://www.youtube.com/watch?v=8QbWlQngxUg",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-4w0ant4s74",
+    "titulo": "Uniendo destinos",
+    "tipo": "Serie documental",
+    "cat": "Series",
+    "roles": "Sonido directo.",
+    "creditos": "Dir. Gastón Gularte",
+    "anio": "2014",
+    "video": "https://www.youtube.com/watch?v=4w0-AnT4S74",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-n1u1htbnl5e",
+    "titulo": "Zapada Porlasramas",
+    "tipo": "Mediometraje documental",
+    "cat": "Cine",
+    "roles": "Idea, producción y realización.",
+    "creditos": "Dir. Fernando Paul Wheden",
+    "anio": "2013",
+    "video": "https://www.youtube.com/watch?v=n1u1hTbnl5E",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-vbgz7vtnrzg",
+    "titulo": "Lo que le tocó a Remo",
+    "tipo": "Cortometraje de ficción",
+    "cat": "Cine",
+    "roles": "Edición, doblaje, foley y postproducción de sonido.",
+    "creditos": "Dir. Malena Reynoso",
+    "anio": "2013",
+    "video": "https://www.youtube.com/watch?v=vbGz7vtnrZg",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   },
+   {
+    "id": "p-jrwa1lrw9ay",
+    "titulo": "Alternaturbio - Nave uno",
+    "tipo": "Videoclip",
+    "cat": "Música",
+    "roles": "Producción, grabación y mezcla de sonido. Grabación y edición de video.",
+    "creditos": "Músico: Alí Duarte Salum",
+    "anio": "2012",
+    "video": "https://www.youtube.com/watch?v=JrWa1lrw9AY",
+    "foto": "",
+    "destacada": false,
+    "oculta": false
+   }
+  ]
+ },
+ "inmersiva": {
+  "visible": true,
+  "texto": "Un álbum entero, sin interrupciones, en un sistema de sonido 5.1 y oscuridad total. Funciones programadas y sesiones privadas para tu grupo.",
+  "boton": "Ver fechas y reservar",
+  "foto": "img/musica-inmersiva.jpg",
+  "link": "/inmersiva/"
+ },
+ "servicios": {
+  "titulo": "Servicios",
+  "intro": "Diseño sonoro, sonido directo, postproducción y composición musical.",
+  "foto": "img/fotos/servicios.jpg",
+  "items": [
+   {
+    "id": "s1",
+    "titulo": "Diseño de sonido para cine, tv, teatro, web y publicidad",
+    "detalle": ""
+   },
+   {
+    "id": "s2",
+    "titulo": "Grabación de sonido directo con equipamiento propio",
+    "detalle": ""
+   },
+   {
+    "id": "s3",
+    "titulo": "Postproducción de sonido",
+    "detalle": ""
+   },
+   {
+    "id": "s4",
+    "titulo": "Mezcla estéreo y 5.1",
+    "detalle": ""
+   },
+   {
+    "id": "s5",
+    "titulo": "Mastering",
+    "detalle": ""
+   },
+   {
+    "id": "s6",
+    "titulo": "Composición y producción de música para banda sonora",
+    "detalle": ""
+   },
+   {
+    "id": "s7",
+    "titulo": "Mezcla y grabación de sonido en vivo",
+    "detalle": ""
+   },
+   {
+    "id": "s8",
+    "titulo": "Grabación multipista y producción musical para bandas",
+    "detalle": ""
+   }
+  ]
+ },
+ "equipamiento": {
+  "titulo": "Equipamiento",
+  "intro": "",
+  "grupos": [
+   {
+    "id": "g1",
+    "nombre": "Grabador y mixer",
+    "foto": "img/fotos/mixer.jpg",
+    "items": [
+     {
+      "nombre": "Allen & Heath Qu16",
+      "link": "https://www.allen-heath.com/ahproducts/qu-16/"
+     },
+     {
+      "nombre": "Sound Devices MixPre-6",
+      "link": "https://www.sounddevices.com/product/mixpre-6/"
+     },
+     {
+      "nombre": "Tascam DR-40",
+      "link": "https://tascam.com/us/product/dr-40/top"
+     }
+    ]
+   },
+   {
+    "id": "g2",
+    "nombre": "Micrófonos",
+    "foto": "img/fotos/microfonos.jpg",
+    "items": [
+     {
+      "nombre": "Rode NTG2",
+      "link": "http://www.rode.com/microphones/ntg-2"
+     },
+     {
+      "nombre": "Rode M5",
+      "link": "http://www.rode.com/microphones/m5"
+     },
+     {
+      "nombre": "Rode M3",
+      "link": "http://www.rode.com/microphones/m3"
+     },
+     {
+      "nombre": "AKG C3000",
+      "link": "https://www.akg.com/Microphones/Condenser%20Microphones/C3000.html"
+     },
+     {
+      "nombre": "Shure SM58",
+      "link": "http://www.shure.es/productos/microfonos/sm58"
+     },
+     {
+      "nombre": "Shure SM57",
+      "link": "http://www.shure.es/productos/microfonos/sm57"
+     },
+     {
+      "nombre": "Beyerdynamic TG D50",
+      "link": "https://north-america.beyerdynamic.com/tg-d50.html"
+     }
+    ]
+   },
+   {
+    "id": "g3",
+    "nombre": "Sistemas inalámbricos",
+    "foto": "img/fotos/inalambricos.jpg",
+    "items": [
+     {
+      "nombre": "Receptor Sennheiser EK 100 G3",
+      "link": "https://es-mx.sennheiser.com/wireless-microphone-camera-receiver-ek-100-g3"
+     },
+     {
+      "nombre": "Transmisor Sennheiser SK 100 G3",
+      "link": "https://es-mx.sennheiser.com/wireless-microphone-transmitter-bodypack-sk-100-g3"
+     },
+     {
+      "nombre": "Lavalier Sennheiser ME 2",
+      "link": "https://en-us.sennheiser.com/mini-lavalier-microphone-clip-on-live-speech-vocals-instrument-miking-me-2"
+     },
+     {
+      "nombre": "Lavalier Countryman EMW",
+      "link": "https://www.countryman.com/emw-omnidirectional-lavalier-microphone/"
+     },
+     {
+      "nombre": "Set Shure SM58/BLX4",
+      "link": "http://www.shure.es/productos/wireless_systems/sm-wireless-sm58-set"
+     }
+    ]
+   },
+   {
+    "id": "g4",
+    "nombre": "Accesorios",
+    "foto": "img/fotos/accesorios.jpg",
+    "items": [
+     {
+      "nombre": "Blimp Marantz Pro ZP-1",
+      "link": "https://www.marantzpro.com/products/view/zp-1"
+     },
+     {
+      "nombre": "Windscreen Rode WS6",
+      "link": "http://www.rode.com/accessories/ws6"
+     },
+     {
+      "nombre": "Auriculares Sony MDR 7506",
+      "link": "https://pro.sony/es_ES/products/headphones/mdr-7506#ProductOverviewBlock-mdr-7506"
+     },
+     {
+      "nombre": "Caña Andoer MK-3500",
+      "link": "https://www.wish.com/br/product/andoer-35m115ft-pro-flexible-microphone-mic-boom-pole-holder-extension-57849e8bedf6640f21a48b56?&hide_login_modal=true"
+     },
+     {
+      "nombre": "Batería USB Anker PowerCore+ 26800",
+      "link": "https://ankerstore.cl/bateria-externa-powerbank-powercore-26800"
+     },
+     {
+      "nombre": "Pilas recargables AA Panasonic Eneloop",
+      "link": "https://www.panasonic-eneloop.eu/es/inicio"
+     },
+     {
+      "nombre": "Caja directa Whirlwind IMP 2",
+      "link": "http://whirlwindusa.com/catalog/black-boxes-effects-and-dis/direct-boxes/imp2"
+     },
+     {
+      "nombre": "Filtro antipop Samson PS01",
+      "link": "http://www.samsontech.com/samson/products/accessories/microphone-accessories/ps01/"
+     }
+    ]
+   }
+  ]
+ },
+ "sobre": {
+  "titulo": "Sobre mí",
+  "nombre": "Fernando Paul Wheden",
+  "oficio": "Sonidista - Realizador Audiovisual",
+  "texto": "Entusiasta y profesional, ágil, creativo y dispuesto a aprender siempre. Amante de las nuevas tecnologías y la música de culto.\n\nPreparado para viajar y abierto a escuchar cualquier propuesta en la que pueda aportar de alguna manera.",
+  "foto": "img/fotos/retrato.jpg",
+  "cv": "archivos/cv-fernando-paul-wheden.pdf",
+  "cvFecha": ""
+ },
+ "contacto": {
+  "titulo": "Contactame",
+  "texto": "",
+  "foto": "img/fotos/tarjetas.jpg",
+  "email": "fernandopaulw@gmail.com",
+  "whatsapp": "5493764245659",
+  "instagram": "https://www.instagram.com/porlasramasonido",
+  "facebook": "https://www.facebook.com/porlasramasonido/",
+  "youtube": "https://www.youtube.com/channel/UCrbHcE_oVpd8CftVEFGfdIQ"
+ }
+}
