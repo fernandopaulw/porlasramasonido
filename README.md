@@ -93,10 +93,12 @@ Valores con los que arranca la base (todos se cambian desde el panel):
 ### Códigos e invitaciones
 En **Precios y ajustes → Códigos de descuento** cada código tiene porcentaje, tope de personas (opcional) y si vale para todo o solo para funciones. Con **100%** es una invitación: la reserva se confirma sola y la persona ve y descarga su ticket al terminar. El botón **Preparar invitación** completa los datos: 100%, tope de 2 personas y solo funciones.
 
+También podés cargar vos la invitación: **Reservas → Nueva invitación**.
+
 ### Cómo funciona una reserva
 1. La persona reserva y ve el alias y el monto.
-2. Tiene **30 minutos** para mandar el comprobante por WhatsApp (el mensaje ya sale armado). Mientras tanto el lugar queda tomado.
-3. En **/admin → Reservas** tocás **Confirmar pago**. Si no confirmás en 30 minutos, el lugar se libera solo y la reserva pasa a "Vencidas" (todavía la podés confirmar si el lugar sigue libre).
+2. Tiene **30 minutos** (se cambia en Precios y ajustes) para mandar el comprobante por WhatsApp (el mensaje ya sale armado). Mientras tanto el lugar queda tomado.
+3. En **/admin → Reservas** tocás **Confirmar pago**. Si no confirmás en ese tiempo, el lugar se libera solo y la reserva pasa a "Vencidas" (todavía la podés confirmar si el lugar sigue libre).
 4. Desde la reserva confirmada: **Avisar confirmación**, **Recordar saldo** y **Saldo recibido** (sesiones personalizadas).
 5. En **Lista del evento** elegís la función o sesión y ves nombres, teléfonos y butacas:
    - **Casilla:** la tildás cuando llega cada reserva. Queda guardada y se ve igual en todos los celulares con el panel abierto.
@@ -123,7 +125,7 @@ Están en `public/js/core.js`, en el bloque `R` del principio:
 | Seña de la sesión personalizada | 50% |
 | Saldo | hasta 24 h antes |
 | Butacas | 9 |
-| Tiempo para mandar el comprobante | 30 min |
+| Tiempo para mandar el comprobante | 30 min al empezar; se cambia en el panel |
 
 ## Estructura
 

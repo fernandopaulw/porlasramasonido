@@ -5,7 +5,7 @@ import { getStore } from '@netlify/blobs';
 import { createHash, timingSafeEqual, randomInt } from 'node:crypto';
 import {
   R, SEAT_IDS, DEFAULT_MSGS, DEFAULT_PLACE, DEFAULT_PLACE_PHOTOS, isIso, isTime, digits, validCode, withCode, todayIso, addDaysIso,
-  buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet, codeUsed
+  buildCtx, visible, upcoming, albumOf, customDayState, slotsFor, minIso, active, expired, firstPay, takenSet, codeUsed, holdTxt, resStart
 } from '../../public/js/core.js';
 
 export const config = { path: '/api/*' };
@@ -19,6 +19,7 @@ const DEFAULTS = {
     priceRoom: 90000,          // sesión personalizada, sala completa
     priceSeat: 12000,          // precio sugerido por butaca al crear una función
     gapMin: 30,
+    holdMin: R.HOLD_MIN,       // minutos para mandar el comprobante
     payLink: 'porlasramas.bna',
     address: 'Calle Ceibo 3016, Puerto Iguazú',
     phone: '5493764245659',
@@ -107,7 +108,7 @@ function publicData(db) {
   const vis = visible(ctx, now);
   return {
     now,
-    settings: (({ priceRoom, gapMin, payLink, address, phone, phoneShow, instagram, placeTitle, placeShort, placeText, mapsUrl }) => ({ priceRoom, gapMin, payLink, address, phone, phoneShow, instagram, placeTitle, placeShort, placeText, mapsUrl }))(db.settings),
+    settings: (({ priceRoom, gapMin, holdMin, payLink, address, phone, phoneShow, instagram, placeTitle, placeShort, placeText, mapsUrl }) => ({ priceRoom, gapMin, holdMin, payLink, address, phone, phoneShow, instagram, placeTitle, placeShort, placeText, mapsUrl }))(db.settings),
     albums: db.albums,
     events: future,
     visibleIds: vis.map(e => e.id),
@@ -134,7 +135,7 @@ function checkCode(db, c, kind, people = 1) {
 function publicRes(r, db) {
   return { code: r.code, kind: r.kind, seats: r.seats, people: r.people, name: r.name, phone: r.phone, albumId: r.albumId,
     date: r.date, time: r.time, subtotal: r.subtotal, disc: r.disc, total: r.total, paid: r.paid, status: r.status,
-    created: r.created, firstPay: firstPay(r), settings: publicData(db).settings };
+    created: r.created, hold: r.hold, firstPay: firstPay(r), settings: publicData(db).settings };
 }
 
 async function reservar(req) {
@@ -147,7 +148,7 @@ async function reservar(req) {
     let code = null;
     if (b.code) { code = findCode(db, b.code); if (!code) bad('Ese código de descuento no existe o ya no está activo.'); }
     const disc = code ? { code: code.code, pct: code.pct } : null;
-    const base = { id: newId('r'), code: newCode(db), name, phone, paid: 0, status: 'pendiente', created: now, disc };
+    const base = { id: newId('r'), code: newCode(db), name, phone, paid: 0, status: 'pendiente', created: now, hold: db.settings.holdMin, disc };
     let r;
     if (b.kind === 'fixed') {
       const ev = visible(ctx, now).find(e => e.id === b.eventId);
@@ -194,7 +195,7 @@ const mapsRule = v => {
 const SETTINGS_RULES = {
   placeTitle: v => clean(v, 80) || DEFAULT_PLACE.placeTitle, placeShort: v => clean(v, 80),
   placeText: v => String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 2000), mapsUrl: mapsRule,
-  priceRoom: v => num(v), priceSeat: v => num(v), gapMin: v => num(v, 0, 240),
+  priceRoom: v => num(v), priceSeat: v => num(v), gapMin: v => num(v, 0, 240), holdMin: v => num(v, 5, 4320),
   payLink: v => clean(v, 300), address: v => clean(v, 160), phone: v => digits(v).slice(0, 20),
   phoneShow: v => clean(v, 40), instagram: v => clean(v, 200),
   ...Object.fromEntries(Object.keys(DEFAULT_MSGS).map(k => [k, msgRule(k)]))
@@ -225,6 +226,37 @@ function clashes(db, r) {
   const a = albumOf(ctx, r.albumId);
   return !slotsFor(ctx, r.date, a.dur, r.id).find(x => x.t === r.time && x.free);
 }
+/* Invitación cargada desde el panel: sin cargo y confirmada. No tiene límite de anticipación ni de días bloqueados,
+   pero no puede pisar butacas ni horarios ocupados. */
+async function invitar(req) {
+  const b = await body(req), name = clean(b.name, 80), phone = clean(b.phone, 30);
+  if (name.length < 2) bad('Escribí el nombre del invitado.');
+  if (phone && digits(phone).length < 8) bad('Revisá el WhatsApp: va con código de área. También podés dejarlo vacío.');
+  const { db, out } = await update(db => {
+    const now = Date.now(), ctx = buildCtx(db, now);
+    const base = { id: newId('r'), code: newCode(db), name, phone, paid: 0, total: 0, status: 'confirmada', created: now, confirmedAt: now, disc: null, invite: true };
+    let r;
+    if (b.kind === 'fixed') {
+      const ev = upcoming(ctx, now).find(e => e.id === b.eventId);
+      if (!ev) bad('Elegí una función próxima.');
+      const seats = [...new Set(Array.isArray(b.seats) ? b.seats : [])].filter(s => SEAT_IDS.includes(s)).sort();
+      if (!seats.length) bad('Elegí al menos una butaca.');
+      const t = takenSet(ctx, ev.id);
+      if (seats.some(s => t[s])) bad('Alguna de esas butacas se acaba de ocupar. Elegí otra.', 409);
+      r = { ...base, kind: 'fixed', eventId: ev.id, seats, people: seats.length, albumId: ev.albumId, date: ev.date, time: ev.time, subtotal: seats.length * ev.price };
+    } else if (b.kind === 'custom') {
+      const a = db.albums.find(x => x.id === b.albumId);
+      if (!a) bad('Elegí un disco.');
+      if (!isIso(b.date) || !isTime(b.time)) bad('Elegí el día y la hora.');
+      r = { ...base, kind: 'custom', seats: [], people: num(b.people, 1, R.SEATS), albumId: a.id, date: b.date, time: b.time, subtotal: db.settings.priceRoom };
+      if (+resStart(r) <= now) bad('Ese horario ya pasó.');
+      if (!slotsFor(ctx, b.date, a.dur).find(x => x.t === b.time && x.free)) bad('Ese horario está ocupado. Elegí otro.', 409);
+    } else bad('Tipo de invitación inválido.');
+    db.res.push(r);
+    return r.id;
+  });
+  return json({ db, now: Date.now(), id: out });
+}
 async function admin(req, parts) {
   await requireAdmin(req);
   const [what, id] = parts;
@@ -252,6 +284,10 @@ async function admin(req, parts) {
   if (what === 'reserva' && req.method === 'POST') {
     const b = await body(req);
     const { db, out } = await update(db => {
+      if (b.action === 'purge') { // borra todas las canceladas
+        const n = db.res.length; db.res = db.res.filter(x => x.status !== 'cancelada');
+        return n === db.res.length ? 'No hay reservas canceladas' : 'Reservas canceladas borradas';
+      }
       const r = db.res.find(x => x.id === b.id);
       if (!r) bad('No encontramos esa reserva.', 404);
       const now = Date.now();
@@ -273,12 +309,17 @@ async function admin(req, parts) {
         if (r.status !== 'cancelada' && !expired(r, now)) bad('Esa reserva no está cancelada.');
         if (clashes(db, r)) bad('Ese lugar ya está ocupado por otra reserva.', 409);
         if (r.total <= 0) { r.status = 'confirmada'; r.confirmedAt = now; r.arrivedAt = r.infoAt = r.lateAt = null; return 'Invitación restaurada y confirmada'; }
-        r.status = 'pendiente'; r.paid = 0; r.created = now; r.arrivedAt = r.infoAt = r.lateAt = null; return 'Reserva restaurada como pendiente: tiene 30 minutos';
+        r.status = 'pendiente'; r.paid = 0; r.created = now; r.hold = db.settings.holdMin; r.arrivedAt = r.infoAt = r.lateAt = null; return 'Reserva restaurada como pendiente: tiene ' + holdTxt(r.hold);
+      }
+      if (b.action === 'delete') {
+        if (r.status !== 'cancelada') bad('Solo se pueden borrar las reservas canceladas.');
+        db.res = db.res.filter(x => x !== r); return 'Reserva borrada';
       }
       bad('Acción desconocida.');
     });
     return json({ db, now: Date.now(), msg: out });
   }
+  if (what === 'invitar' && req.method === 'POST') return await invitar(req);
   if (what === 'foto' && req.method === 'POST') {
     const u = new URL(req.url), pid = clean(u.searchParams.get('id'), 20), set = u.searchParams.get('set') === 'placePhotos' ? 'placePhotos' : 'photos', type = req.headers.get('content-type') || '';
     if (!/^image\/(jpeg|png|webp)$/.test(type)) bad('Subí una imagen JPG, PNG o WebP.');

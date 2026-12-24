@@ -406,3 +406,14 @@ textarea.csv{width:100%;min-height:260px;padding:.8rem;background:var(--field);b
 @media(max-width:1000px){.ncbox,.cof{grid-template-columns:repeat(2,minmax(0,1fr))}.ncbox>.full,.cof label:nth-child(3){grid-column:1/-1}.cof .btn{justify-self:end}}
 @media(max-width:420px){.ncbox>.btn{grid-column:1/-1}}
 #dnBox .eyebrow{padding-right:2.2rem}
+
+/* invitación desde el panel y canceladas */
+.iseats{display:grid;grid-template-columns:repeat(3,64px);gap:.5rem;margin:.6rem 0 1.2rem}
+.iseats button{min-height:52px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:700 .95rem var(--f-mono);border-radius:6px;cursor:pointer}
+.iseats button[aria-pressed=true]{background:var(--blue);border-color:#7a76ff;color:#fff}.iseats button:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.iseats button:focus-visible,.canc summary:focus-visible{outline:2px solid var(--teal-hi);outline-offset:2px}
+.itwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 .8rem}.itwo .fld{min-width:0}.itwo input,.itwo select{min-width:0;width:100%}
+.canc{margin-top:1.6rem;border-top:1px solid var(--line)}.canc summary{padding:1rem 0;cursor:pointer;font:600 .74rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.btn.del{color:#ff9d9d;border-color:#5b2a34}
+#lsBox .eyebrow{padding-right:2.2rem}
+.boot{display:grid;place-items:center;min-height:calc(100vh - 3rem)}.boot img{width:min(300px,72vw);height:auto}

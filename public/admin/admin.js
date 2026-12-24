@@ -1,6 +1,6 @@
 import {
   R, pad, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, dmy, longDate, whenTxt, money, monthTitle,
-  DEFAULT_MSGS, sendNotice, waNum, codeUsed,
+  DEFAULT_MSGS, sendNotice, holdTxt, slotsFor, upcoming, SEAT_IDS, waNum, codeUsed,
   validCode, depositOf, resStart, balance, firstPay, limitOf, expired, active, payState, albumOf, evStart, buildCtx, takenSet
 } from '/js/core.js';
 import { drawList, ticketAssets, ticketBlob, ticketName } from '/admin/ticket.js';
@@ -62,7 +62,7 @@ function renderAdmin() {
   renderTab();
 }
 const albumOpts = sel => D.albums.map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.artist ? a.artist + ' · ' : '')}${esc(a.title)} · ${a.dur} min</option>`).join('');
-const waLink = (txt, num) => `https://wa.me/${num || D.settings.phone}?text=${encodeURIComponent(txt)}`;
+const waLink = (txt, num) => `https://wa.me/${num ?? D.settings.phone}?text=${encodeURIComponent(txt)}`;
 
 /* ================= reservas ================= */
 const VARS = [['nombre', 'Nombre del cliente'], ['codigo', 'Código de reserva'], ['disco', 'Nombre del disco'], ['artista', 'Artista'], ['fecha', 'Ej: Sábado 10 de enero'], ['hora', 'Ej: 21:30'], ['butacas', 'Butacas o “Sala completa · N personas”'], ['personas', 'Cantidad de personas'], ['total', 'Total de la reserva'], ['saldo', 'Saldo y hasta cuándo (vacío si ya pagó todo)'], ['lugar', 'Nombre corto del lugar'], ['direccion', 'Dirección del lugar'], ['mapa', 'Link de Google Maps'], ['duracion', 'Duración del disco en minutos']];
@@ -113,7 +113,7 @@ function resRow(r) {
       `<button class="btn ${canShareFiles ? 'ghost ' : ''}sm" data-tk="dl" data-id="${r.id}" type="button">Descargar ticket</button><a class="btn ghost sm" href="${esc(waLink(confirmMsg(r), cli))}" target="_blank" rel="noopener">Enviar confirmación</a>`;
     if (bl > 0) acts += `<button class="btn sm" data-adm="bal" data-id="${r.id}" type="button">Saldo recibido · ${money(bl)}</button><a class="btn ghost sm" href="${esc(waLink(remindMsg(r), cli))}" target="_blank" rel="noopener">Recordar saldo</a>`;
     acts += `<button class="btn ghost sm" data-adm="cancel" data-id="${r.id}" type="button">Cancelar</button>`;
-  } else acts = `<button class="btn ghost sm" data-adm="restore" data-id="${r.id}" type="button">${r.total <= 0 ? 'Restaurar invitación' : 'Restaurar como pendiente'}</button>`;
+  } else acts = `<button class="btn ghost sm" data-adm="restore" data-id="${r.id}" type="button">${r.total <= 0 ? 'Restaurar invitación' : 'Restaurar como pendiente'}</button>${r.status === 'cancelada' ? `<button class="btn ghost sm del" data-adm="delete" data-id="${r.id}" type="button">Borrar</button>` : ''}`;
   return `<div class="rrow"><div><b>${esc(r.code)}</b><small>${r.kind === 'fixed' ? 'Función' : 'Sesión'}</small><span class="pill ${cls}" style="margin-top:.4rem">${st}</span></div><div>${esc(r.name)}<small>${esc(r.phone)}</small></div><div>${esc(a.title)}<small>${esc(whenTxt(resStart(r)))} · ${r.kind === 'fixed' ? esc(r.seats.join(', ')) : r.people + ' pers.'}</small></div><div>${r.total <= 0 ? 'Sin cargo' : `${money(r.paid)} de ${money(r.total)}`}${r.disc ? `<small>Código ${esc(r.disc.code)} · −${r.disc.pct}%</small>` : ''}${bl > 0 && r.status === 'confirmada' ? `<small>Saldo ${money(bl)} hasta ${esc(hm(limitOf(r)))} del ${esc(dmy(limitOf(r)))}</small>` : ''}</div><div class="ra">${acts}</div></div>`;
 }
 async function resAction(action, id) {
@@ -157,7 +157,7 @@ function renderList(b) {
     ${canShareFiles ? '<button class="btn sm" data-lpng="share" type="button">Compartir lista</button>' : ''}<button class="btn ${canShareFiles ? 'ghost ' : ''}sm" data-lpng="dl" type="button">Descargar PNG</button></div>
    ${isTomorrow(x) && left ? `<div class="warnbox" style="margin:.9rem 0 0">Es mañana: ${left === 1 ? 'falta avisarle a 1 reserva' : `falta avisarles a ${left} reservas`}.</div>` : ''}
    <div class="ls">${x.rs.map(r => `<div class="ls-row${r.arrivedAt ? ' in' : ''}"><label class="ls-chk"><input type="checkbox" data-arr="${r.id}"${r.arrivedAt ? ' checked' : ''} aria-label="Llegó ${esc(r.name)}"></label>
-     <div class="ls-who"><b>${esc(r.name)}</b><a href="tel:+${waNum(r.phone)}">${esc(r.phone)}</a><small>${esc(r.code)}${balance(r) > 0 ? ` · <em>Debe ${money(balance(r))}</em>` : ''}${r.infoAt ? ` · Avisado ${stamp(r.infoAt)}` : ''}</small></div>
+     <div class="ls-who"><b>${esc(r.name)}</b>${r.phone ? `<a href="tel:+${waNum(r.phone)}">${esc(r.phone)}</a>` : '<span class="hint">Sin teléfono</span>'}<small>${esc(r.code)}${balance(r) > 0 ? ` · <em>Debe ${money(balance(r))}</em>` : ''}${r.infoAt ? ` · Avisado ${stamp(r.infoAt)}` : ''}</small></div>
      <div class="ls-seats">${r.kind === 'fixed' ? r.seats.map(z => `<i>${z}</i>`).join('') : `<span>Sala completa<br>${plural(r.people, 'persona', 'personas')}</span>`}</div>
      <div class="ls-act">${r.arrivedAt ? `<span class="pill ok">Llegó ${stamp(r.arrivedAt)}</span>` : `<a class="btn sm ${started ? 'wa' : 'ghost'}" data-mk="late" data-id="${r.id}" href="${esc(waLink(lateMsg(r), waNum(r.phone)))}" target="_blank" rel="noopener">No llegó · Escribir</a>${r.lateAt ? `<small>Escrito ${stamp(r.lateAt)}</small>` : ''}`}</div></div>`).join('')}</div>` : '<p class="empty">Todavía no hay reservas confirmadas para esta función.</p>'}`;
 }
@@ -197,7 +197,7 @@ async function listPng(kind) {
 
 /* ================= mensajes ================= */
 let msgKey = 'confirmMsg';
-const MSGS = [['confirmMsg', 'Confirmación', 'Se abre con <b>Enviar confirmación</b>, en Reservas.'], ['guestMsg', 'Invitado', 'Reemplaza al de confirmación cuando la reserva es sin cargo (código del 100%).'], ['infoMsg', 'Un día antes', 'Se abre con <b>Avisar a todos</b>, en Lista del evento. Poné acá la información de la recepción.'], ['lateMsg', 'No llegó', 'Se abre con <b>No llegó · Escribir</b>, en Lista del evento.']];
+const MSGS = [['confirmMsg', 'Confirmación', 'Se abre con <b>Enviar confirmación</b>, en Reservas.'], ['guestMsg', 'Invitado', 'Reemplaza al de confirmación cuando la reserva es sin cargo.'], ['infoMsg', 'Un día antes', 'Se abre con <b>Avisar a todos</b>, en Lista del evento. Poné acá la información de la recepción.'], ['lateMsg', 'No llegó', 'Se abre con <b>No llegó · Escribir</b>, en Lista del evento.']];
 function renderMsgs(b) {
   b.innerHTML = `<div class="vars" style="margin:0 0 1rem">${MSGS.map(([k, t]) => `<button class="btn sm ${k === msgKey ? '' : 'ghost'}" data-mkey="${k}" aria-pressed="${k === msgKey}" type="button">${t}</button>`).join('')}</div>
    <p class="note" style="margin:0">${MSGS.find(m => m[0] === msgKey)[2]} Tocá una palabra para insertarla: se reemplaza por los datos de cada reserva. Las líneas que quedan vacías se borran solas.</p>
@@ -278,15 +278,67 @@ async function testMail() {
   } catch { say('Netlify todavía no recibe avisos. Tocá Enable form detection en Forms y volvé a publicar el sitio.'); }
 }
 
+/* ================= invitaciones ================= */
+let cancOpen = false, inv = null;
+const freeSeats = (c, e) => { const t = takenSet(c, e.id); return SEAT_IDS.filter(x => !t[x]); };
+function openInv() {
+  const evs = upcoming(ctx()), a = D.albums[0] || {};
+  inv = { kind: evs.length ? 'fixed' : 'custom', eventId: (evs.find(e => freeSeats(ctx(), e).length) || evs[0] || {}).id, seats: [], albumId: a.id, date: addDaysIso(todayIso(), 1), time: '', people: 2, name: '', phone: '', err: '', done: null };
+  renderInv(); $('#ovList').hidden = false;
+}
+function renderInv() {
+  const c = ctx(), box = $('#lsBox'), head = (e, t) => `<button class="x" data-close="ovList" aria-label="Cerrar">×</button><div class="eyebrow">${e}</div><h3 id="lsTitle">${t}</h3>`;
+  if (inv.done) {
+    const r = D.res.find(x => x.id === inv.done); if (!r) return;
+    box.innerHTML = `<div id="invBox">${head('Invitación confirmada · sin cargo', esc(r.name))}<div class="code">${esc(r.code)}</div>
+     <p class="note">${esc(album(r.albumId).title)} · ${esc(whenTxt(resStart(r)))} · ${r.kind === 'fixed' ? esc(r.seats.join(', ')) : 'Sala completa, ' + plural(r.people, 'persona', 'personas')}</p>
+     <div class="acts">${canShareFiles ? `<button class="btn" data-tk="share" data-id="${r.id}" type="button">Compartir ticket</button>` : ''}<button class="btn${canShareFiles ? ' ghost' : ''}" data-tk="dl" data-id="${r.id}" type="button">Descargar ticket</button><a class="btn ghost" href="${esc(waLink(confirmMsg(r), waNum(r.phone)))}" target="_blank" rel="noopener">Enviar mensaje</a></div>
+     <p class="note">También queda en Reservas y en la Lista del evento.</p><div class="acts"><button class="btn ghost sm" data-act="inv" type="button">Crear otra</button></div></div>`;
+    return;
+  }
+  const evs = upcoming(c), ev = evs.find(e => e.id === inv.eventId), t = ev ? takenSet(c, ev.id) : {};
+  let part;
+  if (inv.kind === 'fixed') {
+    inv.seats = inv.seats.filter(x => !t[x]);
+    part = evs.length ? `<div class="fld"><label for="iEv">Función</label><select id="iEv" data-inv="eventId">${evs.map(e => { const n = freeSeats(c, e).length; return `<option value="${esc(e.id)}"${e.id === inv.eventId ? ' selected' : ''}>${esc(whenTxt(evStart(e)))} · ${esc(album(e.albumId).title)} · ${n ? plural(n, 'libre', 'libres') : 'completa'}</option>`; }).join('')}</select></div>
+     <div class="lbl">Butacas · frente arriba</div><div class="iseats" role="group" aria-label="Butacas">${SEAT_IDS.map(x => `<button type="button" data-iseat="${x}" aria-pressed="${inv.seats.includes(x)}"${t[x] ? ' disabled' : ''} aria-label="Butaca ${x}${t[x] ? ', ocupada' : ''}">${x}</button>`).join('')}</div>`
+      : '<p class="empty">No hay funciones próximas. Cargá una en Funciones.</p>';
+  } else {
+    const L = inv.date ? slotsFor(c, inv.date, album(inv.albumId).dur).filter(x => x.free && +at(inv.date, x.t) > Date.now()) : [];
+    if (!L.some(x => x.t === inv.time)) inv.time = L.length ? L[Math.max(0, L.findIndex(x => x.t === '20:00'))].t : '';
+    part = `<div class="fld"><label for="iAl">Disco</label><select id="iAl" data-inv="albumId">${albumOpts(inv.albumId)}</select></div>
+     <div class="itwo"><div class="fld"><label for="iDate">Día</label><input type="date" id="iDate" data-inv="date" min="${todayIso()}" value="${esc(inv.date)}"></div>
+     <div class="fld"><label for="iTime">Hora</label><select id="iTime" data-inv="time">${L.length ? L.map(x => `<option${x.t === inv.time ? ' selected' : ''}>${x.t}</option>`).join('') : '<option value="">Sin horarios</option>'}</select></div>
+     <div class="fld"><label for="iPeo">Personas</label><select id="iPeo" data-inv="people">${Array.from({ length: R.SEATS }, (_, i) => `<option${i + 1 === +inv.people ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></div></div>
+     ${D.blocked.includes(inv.date) ? '<div class="warnbox">Ese día está bloqueado en tu calendario. Podés crear la invitación igual.</div>' : ''}`;
+  }
+  box.innerHTML = `<div id="invBox">${head('Sin cargo · se confirma sola', 'Nueva invitación')}
+   <div class="vars" style="margin:1rem 0">${[['fixed', 'Función programada'], ['custom', 'Sala completa']].map(([k, n]) => `<button class="btn sm ${k === inv.kind ? '' : 'ghost'}" data-ikind="${k}" aria-pressed="${k === inv.kind}" type="button">${n}</button>`).join('')}</div>
+   ${part}
+   <div class="fld"><label for="iName">Nombre y apellido</label><input type="text" id="iName" data-inv="name" maxlength="80" autocomplete="off" value="${esc(inv.name)}"></div>
+   <div class="fld"><label for="iPhone">WhatsApp (opcional)</label><input type="tel" id="iPhone" data-inv="phone" maxlength="30" autocomplete="off" value="${esc(inv.phone)}"></div>
+   <p class="err" id="iErr" role="alert">${esc(inv.err)}</p><button class="btn" data-act="invGo" type="button">Crear invitación</button></div>`;
+}
+async function createInv() {
+  if (busy) return; const say = t => { inv.err = t; $('#iErr').textContent = t; };
+  if (inv.kind === 'fixed' && !inv.seats.length) return say('Elegí al menos una butaca.');
+  if (inv.name.trim().length < 2) { say('Escribí el nombre del invitado.'); $('#iName').focus(); return; }
+  busy = true; say(''); const b = $('[data-act=invGo]'); b.disabled = true; b.textContent = 'Creando…';
+  try { const { kind, eventId, seats, albumId, date, time, people, name, phone } = inv, d = await api('invitar', { method: 'POST', body: JSON.stringify({ kind, eventId, seats, albumId, date, time, people, name, phone }) }); take(d); inv.done = d.id; }
+  catch (e) { inv.err = e.message; try { await reload(); } catch {} }
+  finally { busy = false; if (D) { renderAdmin(); renderInv(); } }
+}
+
 /* ================= pestañas ================= */
 function renderTab() {
   const b = $('#admBody'); if (!b) return;
   const s = D.settings, now = Date.now(), c = ctx();
   if (tab === 'res') {
     const up = D.res.filter(r => +resStart(r) >= now - 3 * 3600000);
-    const grp = [['Esperando comprobante', up.filter(r => r.status === 'pendiente' && !expired(r))], ['Confirmadas', up.filter(r => r.status === 'confirmada')], ['Vencidas sin comprobante (lugar liberado)', up.filter(r => expired(r))], ['Canceladas', up.filter(r => r.status === 'cancelada')]];
-    b.innerHTML = `<p class="note" style="margin-top:0">Cuando llegue el comprobante por WhatsApp, tocá <b>Confirmar pago</b>. Una reserva pendiente ocupa su lugar ${R.HOLD_MIN} minutos; después se libera sola.</p>` +
-      (grp.map(([t, L]) => L.length ? `<div class="lbl" style="margin:1.4rem 0 .2rem">${t} · ${L.length}</div><div class="scroll-x"><div class="in">${L.sort((x, y) => resStart(x) - resStart(y)).map(resRow).join('')}</div></div>` : '').join('') || '<p class="empty">Todavía no hay reservas próximas.</p>');
+    const grp = [['Esperando comprobante', up.filter(r => r.status === 'pendiente' && !expired(r))], ['Confirmadas', up.filter(r => r.status === 'confirmada')], ['Vencidas sin comprobante (lugar liberado)', up.filter(r => expired(r))]], canc = D.res.filter(r => r.status === 'cancelada').sort((x, y) => resStart(y) - resStart(x));
+    b.innerHTML = `<p class="note" style="margin-top:0">Cuando llegue el comprobante por WhatsApp, tocá <b>Confirmar pago</b>. Una reserva pendiente ocupa su lugar ${holdTxt(s.holdMin)}; después se libera sola.</p><div class="acts" style="margin:.9rem 0 0"><button class="btn sm" data-act="inv" type="button">Nueva invitación</button></div>` +
+      (grp.map(([t, L]) => L.length ? `<div class="lbl" style="margin:1.4rem 0 .2rem">${t} · ${L.length}</div><div class="scroll-x"><div class="in">${L.sort((x, y) => resStart(x) - resStart(y)).map(resRow).join('')}</div></div>` : '').join('') || '<p class="empty">Todavía no hay reservas próximas.</p>') +
+      (canc.length ? `<details class="canc" id="canc"${cancOpen ? ' open' : ''}><summary>Canceladas · ${canc.length}</summary><div class="scroll-x"><div class="in">${canc.map(resRow).join('')}</div></div><div class="acts"><button class="btn ghost sm del" data-adm="purge" type="button">Borrar todas las canceladas</button></div></details>` : '');
   } else if (tab === 'lis') renderList(b);
   else if (tab === 'msg') renderMsgs(b);
   else if (tab === 'don') renderPlace(b);
@@ -315,6 +367,7 @@ function renderTab() {
      <div class="fld"><label for="sRoom">Precio de la sesión personalizada (sala completa)</label><input type="number" id="sRoom" data-set="priceRoom" min="0" step="1000" value="${s.priceRoom}"><span class="note" style="margin:0">Seña del 50%: ${money(depositOf(s.priceRoom))}</span></div>
      <div class="fld"><label for="sSeat">Precio por butaca sugerido para funciones nuevas</label><input type="number" id="sSeat" data-set="priceSeat" min="0" step="500" value="${s.priceSeat}"><span class="note" style="margin:0">Cada función tiene su propio precio en la pestaña Funciones.</span></div>
      <div class="fld"><label for="sGap">Tiempo entre sesiones (min)</label><input type="number" id="sGap" data-set="gapMin" min="0" step="5" value="${s.gapMin}"><span class="note" style="margin:0">Se suma a la duración del disco para que no se pisen dos sesiones.</span></div>
+     <div class="fld"><label for="sHold">Tiempo para mandar el comprobante (min)</label><input type="number" id="sHold" data-set="holdMin" min="5" max="4320" step="5" value="${s.holdMin}"><span class="note" style="margin:0">Ahora: ${holdTxt(s.holdMin)}. Sin confirmar en ese tiempo, el lugar se libera. Va de 5 minutos a 72 horas (4320) y vale para las reservas nuevas.</span></div>
      </div><div>
      <div class="fld"><label for="sWa">WhatsApp que recibe los mensajes (solo números, con 54 y 9)</label><input type="text" id="sWa" data-set="phone" value="${esc(s.phone)}" inputmode="numeric"></div>
      <div class="fld"><label for="sWaShow">WhatsApp como se muestra</label><input type="text" id="sWaShow" data-set="phoneShow" value="${esc(s.phoneShow)}"></div>
@@ -322,7 +375,7 @@ function renderTab() {
      <div class="fld"><label for="sIg">Instagram</label><input type="text" id="sIg" data-set="instagram" value="${esc(s.instagram)}"></div>
      </div></div>
      <div class="lbl" style="margin:1.6rem 0 .3rem">Códigos de descuento</div>
-     <p class="note" style="margin:0">El código lleva de 6 a 20 letras o números, con al menos 2 números. Con <b>100%</b> es una invitación: la reserva se confirma sola y la persona ve su ticket al terminar.</p>
+     <p class="note" style="margin:0">El código lleva de 6 a 20 letras o números, y puede ser solo de letras. Con <b>100%</b> es una invitación: la reserva se confirma sola y la persona ve su ticket al terminar.</p>
      <div class="ncbox"><div class="fld full"><label for="ncCode">Código</label><div class="codebox"><input type="text" id="ncCode" maxlength="20" autocomplete="off"><button class="btn ghost sm" data-act="genCode" type="button">Generar</button></div></div>
       <div class="fld"><label for="ncPct">Descuento %</label><input type="number" id="ncPct" min="1" max="100" value="10"></div>
       <div class="fld"><label for="ncMax">Tope de personas</label><input type="number" id="ncMax" min="1" max="999" placeholder="Sin tope"></div>
@@ -332,7 +385,7 @@ function renderTab() {
        <div class="cof"><label><span>Descuento %</span><input type="number" data-cof="pct" data-c="${k}" min="1" max="100" value="${c.pct}"></label><label><span>Tope de personas</span><input type="number" data-cof="max" data-c="${k}" min="1" max="999" value="${c.max || ''}" placeholder="Sin tope"></label><label><span>Vale para</span><select data-cof="fun" data-c="${k}"><option value="">Funciones y sesiones</option><option value="1"${c.fun ? ' selected' : ''}>Solo funciones</option></select></label>
        <label class="chk"><input type="checkbox" data-con="${k}"${c.on ? ' checked' : ''}> Activo</label><button class="btn ghost sm" data-cdel="${k}" type="button">Quitar</button></div></div>`; }).join('') : '<p class="hint">Todavía no hay códigos.</p>'}</div>
      <div class="lbl" style="margin:1.6rem 0 .6rem">Reglas fijas</div>
-     <ul class="fixed-rules"><li><b>Funciones:</b> pago del 100% por transferencia · 9 butacas · se ven las próximas ${R.VISIBLE}.</li><li><b>Sesión personalizada:</b> precio por sala completa · 2 días de anticipación · inicio de 14:00 a 22:30 · seña del 50% y saldo hasta 24 h antes · las reprogramaciones se piden por mensaje directo.</li><li><b>Invitaciones (código del 100%):</b> se confirman solas, sin comprobante.</li><li><b>Confirmación:</b> manual, cuando llega el comprobante por WhatsApp. Sin comprobante, el lugar se libera a los 30 minutos.</li><li><b>Contraseña del panel:</b> se cambia en Netlify (variable ADMIN_PASSWORD).</li></ul>`;
+     <ul class="fixed-rules"><li><b>Funciones:</b> pago del 100% por transferencia · 9 butacas · se ven las próximas ${R.VISIBLE}.</li><li><b>Sesión personalizada:</b> precio por sala completa · 2 días de anticipación · inicio de 14:00 a 22:30 · seña del 50% y saldo hasta 24 h antes · las reprogramaciones se piden por mensaje directo.</li><li><b>Invitaciones (código del 100% o cargadas en Reservas):</b> se confirman solas, sin comprobante.</li><li><b>Confirmación:</b> manual, cuando llega el comprobante por WhatsApp. Sin comprobante, el lugar se libera después de ${holdTxt(s.holdMin)}.</li><li><b>Contraseña del panel:</b> se cambia en Netlify (variable ADMIN_PASSWORD).</li></ul>`;
   }
 }
 
@@ -353,6 +406,11 @@ document.addEventListener('click', e => {
   if ((n = c('[data-vin]'))) { const ta = $('#sMsg'), v = '{' + n.getAttribute('data-vin') + '}', p = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, p) + v + ta.value.slice(ta.selectionEnd ?? p); ta.focus(); ta.selectionStart = ta.selectionEnd = p + v.length; msgPreview(); return; }
   if ((n = c('[data-act=msgSave]'))) { save('settings', { [msgKey]: $('#sMsg').value }, 'Mensaje guardado'); return; }
   if ((n = c('[data-act=msgReset]'))) { $('#sMsg').value = DEFAULT_MSGS[msgKey]; msgPreview(); toast('Texto original restaurado: tocá Guardar mensaje'); return; }
+  if ((n = c('[data-act=inv]'))) { openInv(); return; }
+  if ((n = c('[data-act=invGo]'))) { createInv(); return; }
+  if ((n = c('[data-ikind]'))) { inv.kind = n.getAttribute('data-ikind'); inv.err = ''; renderInv(); return; }
+  if ((n = c('[data-iseat]'))) { const x = n.getAttribute('data-iseat'); inv.seats = inv.seats.includes(x) ? inv.seats.filter(y => y !== x) : [...inv.seats, x]; n.setAttribute('aria-pressed', inv.seats.includes(x)); return; }
+  if ((n = c('[data-adm=delete],[data-adm=purge]')) && !n.dataset.sure) { n.dataset.sure = 1; n.textContent = n.getAttribute('data-adm') === 'purge' ? '¿Borrar todas? Tocá de nuevo' : '¿Borrar? Tocá de nuevo'; return; } // no se puede deshacer
   if ((n = c('[data-adm]'))) { resAction(n.getAttribute('data-adm'), n.getAttribute('data-id')); return; }
   if ((n = c('[data-mk]'))) { const a = n.getAttribute('data-mk'), id = n.getAttribute('data-id'); setTimeout(() => setMark(a, id, true), 400); return; } // el link abre WhatsApp
   if ((n = c('[data-unmk]'))) { setMark(n.getAttribute('data-unmk'), n.getAttribute('data-id'), false); return; }
@@ -394,7 +452,7 @@ document.addEventListener('click', e => {
     }
     if (a === 'addCode') {
       const v = $('#ncCode').value.trim().toUpperCase(), pc = Math.round(Number($('#ncPct').value));
-      if (!validCode(v)) { toast('El código lleva entre 6 y 20 caracteres, solo letras o números, con al menos 2 números.'); return; }
+      if (!validCode(v)) { toast('El código lleva entre 6 y 20 caracteres, solo letras o números, sin espacios.'); return; }
       if (D.codes.some(x => x.code === v)) { toast('Ese código ya existe.'); return; }
       if (!(pc >= 1 && pc <= 100)) { toast('El porcentaje va de 1 a 100.'); return; }
       save('codes', [...copyOf('codes'), { code: v, pct: pc, on: true, max: Number($('#ncMax').value) || null, fun: !!$('#ncFun').value }], 'Código ' + v + ' creado');
@@ -404,6 +462,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target; if (!D || !t.getAttribute) return;
   const k = t.getAttribute('data-k');
+  if (t.hasAttribute('data-inv')) { inv[t.getAttribute('data-inv')] = t.value; if (t.matches('select:not(#iTime):not(#iPeo),#iDate')) renderInv(); return; }
   if (t.hasAttribute('data-ev')) { const L = copyOf('events'), ev = L.find(x => x.id === t.getAttribute('data-ev')); if (ev) { ev[k] = k === 'price' ? (Number(t.value) || 0) : t.value; save('events', L); } }
   else if (t.hasAttribute('data-alb')) { const L = copyOf('albums'), al = L.find(x => x.id === t.getAttribute('data-alb')); if (al) { al[k] = k === 'custom' ? t.checked : k === 'dur' ? Math.max(1, Number(t.value) || 1) : k === 'year' ? (Number(t.value) || null) : t.value; save('albums', L); } }
   else if (t.hasAttribute('data-set')) { save('settings', { [t.getAttribute('data-set')]: t.value.trim() }); }
@@ -416,9 +475,11 @@ document.addEventListener('change', e => {
   else if (t.hasAttribute('data-con')) { const L = copyOf('codes'), c = L.find(x => x.code === t.getAttribute('data-con')); if (c) { c.on = t.checked; save('codes', L, c.on ? 'Código activado' : 'Código desactivado'); } }
 });
 document.addEventListener('input', e => {
+  if (e.target.matches('#iName,#iPhone')) inv[e.target.getAttribute('data-inv')] = e.target.value;
   if (e.target.id === 'sMsg') msgPreview();
   if (PLACE_F[e.target.id]) { placeDraft = { ...placeDraft, [PLACE_F[e.target.id]]: e.target.value }; $('#pDirty').hidden = false; }
 });
+document.addEventListener('toggle', e => { if (e.target.id === 'canc') cancOpen = e.target.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ovList').hidden = true; });
 
 /* ================= arranque ================= */

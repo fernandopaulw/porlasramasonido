@@ -1,6 +1,6 @@
 import {
   R, SEAT_IDS, at, addMin, addDaysIso, todayIso, weekdayOf, digits, hm, longDate, whenTxt, money, cap, monthTitle,
-  F_MON, F_WK, withCode, depositOf, limitOf, albumOf, evStart, slotsFor, customDayState, minIso, placeLine, noticeOf, sendNotice
+  F_MON, F_WK, withCode, depositOf, limitOf, albumOf, evStart, slotsFor, customDayState, minIso, placeLine, noticeOf, sendNotice, holdTxt
 } from '/js/core.js';
 import { ticketBlob, ticketName } from '/admin/ticket.js';
 
@@ -251,7 +251,7 @@ function done(r) {
    <p class="note">${r.kind === 'fixed' ? `Butacas ${esc(r.seats.join(', '))} · ${esc(whenTxt(at(r.date, r.time)).toLowerCase())}.` : `Seña del 50%. El saldo de ${money(r.total - amt)} se paga hasta el ${esc(whenTxt(limitOf(r)).toLowerCase())}.`}</p>
    ${payBlock(amt)}
    <p class="note" style="margin-top:1.1rem"><b>Después de transferir</b>, mandanos el comprobante por WhatsApp. El mensaje ya tiene tus datos: solo adjuntá la captura. Te confirmamos la reserva cuando lo revisemos.</p>
-   <p class="note" style="color:var(--warn)">Tenés ${R.HOLD_MIN} minutos para enviar el comprobante. Si no llega, el lugar se libera.</p>
+   <p class="note" style="color:var(--warn)">Tenés ${holdTxt(r.hold || R.HOLD_MIN)} para enviar el comprobante. Si no llega, el lugar se libera.</p>
    <pre class="msg" id="dnMsg">${esc(msg)}</pre>
    <div class="acts"><a class="btn wa" href="${esc(waLink(msg))}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a><button class="btn ghost" data-copy="msg" type="button">Copiar mensaje</button></div>
    <p class="note">Si el botón no abre WhatsApp, copiá el mensaje y envialo al ${esc(P.settings.phoneShow)}.</p>`;
@@ -301,6 +301,7 @@ function renderAll() {
   const s = P.settings;
   renderEvents(); renderAlbums(); mountCustomCal(); renderSlots(); renderShots();
   $('#salaMap').innerHTML = roomSVG();
+  $('#holdT').textContent = holdTxt(P.settings.holdMin);
   $('#fAddr').textContent = s.address; $('#dAddr').textContent = placeLine(s);
   $('#dTitle').textContent = s.placeTitle;
   $('#dText').innerHTML = s.placeText.split(/\n+/).filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join('');

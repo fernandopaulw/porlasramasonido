@@ -13,7 +13,7 @@ export const R = {
   LIMIT_H: 24,          // el saldo se paga hasta 24 h antes
   DEPOSIT: 0.5,         // seña del 50%
   SEATS: 9,
-  HOLD_MIN: 30          // minutos para mandar el comprobante
+  HOLD_MIN: 30          // minutos para mandar el comprobante (valor inicial; se cambia en el panel)
 };
 
 /* Sección Dónde: valores con los que arranca. Se editan desde /admin → Dónde. */
@@ -74,7 +74,7 @@ export const monthTitle = (y, m) => cap(new Intl.DateTimeFormat('es-AR', { month
 
 /* ---------- precios ---------- */
 export const CODE_MAX = 20;
-export const validCode = v => /^[A-Z0-9]{6,20}$/.test(v) && (v.match(/[0-9]/g) || []).length >= 2;
+export const validCode = v => /^[A-Z0-9]{6,20}$/.test(v);
 export const withCode = (sub, c) => (c ? Math.round(sub * (100 - c.pct) / 100) : sub);
 export const depositOf = total => Math.round(total * R.DEPOSIT);
 
@@ -83,7 +83,14 @@ export const resStart = r => at(r.date, r.time);
 export const balance = r => Math.max(0, r.total - r.paid);
 export const firstPay = r => (r.kind === 'fixed' ? r.total : depositOf(r.total));
 export const limitOf = r => addMin(resStart(r), -R.LIMIT_H * 60);
-export const expired = (r, now = Date.now()) => r.status === 'pendiente' && now - r.created >= R.HOLD_MIN * 60000;
+export const expired = (r, now = Date.now()) => r.status === 'pendiente' && now - r.created >= (r.hold || R.HOLD_MIN) * 60000; // cada reserva guarda el plazo que se le prometió
+/* 30 → "30 minutos" · 90 → "1 hora y 30 minutos" */
+export function holdTxt(min) {
+  const h = Math.floor(min / 60), m = min % 60, L = [];
+  if (h) L.push(h === 1 ? '1 hora' : h + ' horas');
+  if (m || !h) L.push(m === 1 ? '1 minuto' : m + ' minutos');
+  return L.join(' y ');
+}
 export const active = (r, now = Date.now()) => r.status === 'confirmada' || (r.status === 'pendiente' && !expired(r, now));
 export function payState(r, now = Date.now()) {
   if (r.status === 'cancelada') return ['Cancelada', 'bad'];
